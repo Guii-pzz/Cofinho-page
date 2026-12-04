@@ -33,15 +33,9 @@ function atualizarEstadoIAFlutuante() {
   const inputRow = document.getElementById('iaFloatInputRow');
   if (!noKey || !chatContainer || !inputRow) return;
 
-  if (!chave) {
-    noKey.classList.remove('hidden');
-    chatContainer.style.display = 'none';
-    inputRow.style.display = 'none';
-  } else {
-    noKey.classList.add('hidden');
-    chatContainer.style.display = '';
-    inputRow.style.display = '';
-  }
+  noKey.classList.add('hidden');
+  chatContainer.style.display = '';
+  inputRow.style.display = '';
 }
 
 function irParaConfigViaFlutuante() {

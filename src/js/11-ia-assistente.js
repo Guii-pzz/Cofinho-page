@@ -8,32 +8,14 @@
    ========================================================= */
 let iaMensagens = [];
 
-function atualizarUIProvedor() {
-  const prov = document.getElementById('configProvedor').value;
-  const label = document.getElementById('iaKeyLabel');
-  const desc = document.getElementById('iaKeyDesc');
-  const fieldLabel = document.getElementById('iaKeyFieldLabel');
-  const modeloSelect = document.getElementById('configModelo');
-
-  if (prov === 'groq') {
-    label.textContent = 'Chave da API Groq';
-    desc.innerHTML = '100% gratuita! Obtenha em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a>.';
-    fieldLabel.textContent = 'Chave Groq (gsk_...)';
-    modeloSelect.innerHTML = `
-      <option value="llama-3.3-70b-versatile">(Recomendado) llama-3.3-70b — inteligente e gratuito</option>
-      <option value="llama-3.1-8b-instant">llama-3.1-8b — ultra rápido</option>
-      <option value="mixtral-8x7b-32768">mixtral-8x7b — alternativa gratuita</option>
-    `;
-  } else {
-    label.textContent = 'Chave da API Gemini';
-    desc.innerHTML = 'Obtenha em <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a>.';
-    fieldLabel.textContent = 'Chave Gemini (AIza...)';
-    modeloSelect.innerHTML = `
-      <option value="gemini-2.0-flash">(Recomendado) Gemini 2.0 Flash</option>
-      <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
-    `;
-  }
-}
+const modelosBaseIA = {groq:['llama-3.3-70b-versatile','llama-3.1-8b-instant'],gemini:['gemini-2.5-flash','gemini-2.5-pro']};
+let iaOcupada=false;
+function preencherModelosIA(modelos, selecionado) { const el=document.getElementById('configModelo'); el.replaceChildren(); for(const m of [...new Set(modelos)]) {const o=document.createElement('option');o.value=m;o.textContent=m;el.append(o);} if(modelos.includes(selecionado)) el.value=selecionado; }
+function atualizarUIProvedor() { const prov=document.getElementById('configProvedor').value; const groq=prov==='groq'; document.getElementById('iaKeyLabel').textContent=groq?'Chave Groq':'Chave Gemini'; document.getElementById('iaKeyFieldLabel').textContent='Chave da API'; document.getElementById('iaKeyDesc').textContent=groq?'console.groq.com/keys — limites e custos variam.':'aistudio.google.com/app/apikey — limites e custos variam.'; const salvo=localStorage.getItem('cofrinho_provedor_ia')===prov?localStorage.getItem('cofrinho_modelo'):null; preencherModelosIA([...modelosBaseIA[prov],...(salvo?[salvo]:[])],salvo); document.getElementById('iaStatusConexao').textContent='Atualize a lista para consultar os modelos ativos na sua conta.'; }
+async function requisicaoIA(url, options={}) { const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),45000);try {const r=await fetch(url,{...options,signal:controller.signal});const d=await r.json();if(!r.ok) throw Error(d.error?.message||'HTTP '+r.status);return d;}finally{clearTimeout(timer);} }
+async function carregarModelosIA(){const prov=document.getElementById('configProvedor').value,key=document.getElementById('configApiKey').value.trim(),status=document.getElementById('iaStatusConexao'); if(!key){status.textContent='Informe a chave primeiro.';return;} try{let modelos=[];if(prov==='groq'){const d=await requisicaoIA('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+key}});modelos=d.data.filter(m=>m.active!==false&&!/whisper|tts|guard|embed|moderation|orpheus/i.test(m.id)).map(m=>m.id);}else{let token='';do{const d=await requisicaoIA('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''),{headers:{'x-goog-api-key':key}});modelos.push(...(d.models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&!/image|audio|tts|robotics|embedding|veo/i.test(m.name)).map(m=>m.name.replace(/^models\//,'')));token=d.nextPageToken||'';}while(token);} if(document.getElementById('configProvedor').value!==prov)return;if(!modelos.length)throw Error('Nenhum modelo de texto encontrado');preencherModelosIA(modelos,document.getElementById('configModelo').value);status.textContent=modelos.length+' modelos encontrados. Teste o selecionado antes de salvar.';}catch(e){status.textContent='Falha ao listar: '+e.message;}}
+async function testarConexaoIA(){const status=document.getElementById('iaStatusConexao');try{const resposta=await consultarModeloIA(document.getElementById('configProvedor').value,document.getElementById('configApiKey').value.trim(),document.getElementById('configModelo').value,'Responda brevemente em português.',[{role:'user',content:'Diga OK.'}]);status.textContent='Conexão funcionando: '+resposta.slice(0,100);}catch(e){status.textContent='Falha no teste: '+e.message;}}
+async function consultarModeloIA(prov,key,modelo,system,mensagens){if(!key||!modelo)throw Error('Informe chave e modelo.');let d;if(prov==='groq'){d=await requisicaoIA('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:modelo,messages:[{role:'system',content:system},...mensagens],max_completion_tokens:4096})});return d.choices?.[0]?.message?.content||(()=>{throw Error('Modelo não retornou texto');})();}d=await requisicaoIA('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(modelo)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:mensagens.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:4096}})});const t=d.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');if(!t)throw Error('Modelo não retornou texto: '+(d.candidates?.[0]?.finishReason||'sem resposta'));return t;}
 
 function salvarConfigIA() {
   const chave = document.getElementById('configApiKey').value.trim();
@@ -61,7 +43,7 @@ function inicializarIA() {
 
   if (provSelect) provSelect.value = provedor;
   atualizarUIProvedor(); 
-  if (keyInput && chave) keyInput.value = chave;
+  if (keyInput) keyInput.value = chave || '';
   if (modelSelect) modelSelect.value = modelo;
 
   const noKey = document.getElementById('iaNoKey');
@@ -69,15 +51,10 @@ function inicializarIA() {
   const inputRow = document.getElementById('iaInputRow');
 
   if (noKey && chatContainer && inputRow) {
-    if (!chave) {
-      noKey.classList.remove('hidden');
-      chatContainer.style.display = 'none';
-      inputRow.style.display = 'none';
-    } else {
-      noKey.classList.add('hidden');
-      chatContainer.style.display = '';
-      inputRow.style.display = '';
-    }
+    noKey.classList.add('hidden');
+    chatContainer.style.display = '';
+    inputRow.style.display = '';
+    document.querySelectorAll('.intelligence-mode').forEach(el => el.textContent = chave ? 'IA conectada · dados enviados ao provedor ao conversar' : 'Inteligência local · sem API · somente consultas');
   }
 
   atualizarEstadoIAFlutuante();
@@ -86,14 +63,31 @@ function inicializarIA() {
 function construirContextoFinanceiro() {
   const totalDespesas = estado.despesas.reduce((s, d) => s + d.valor, 0);
   const totalEntradas = obterTotalEntradas();
+  const totalVendas = typeof obterTotalVendasMes === 'function' ? obterTotalVendasMes() : 0;
   const rendaTotal = obterRendaTotal();
   const saldoRestante = rendaTotal - totalDespesas;
   const aporteMensal = calcularAporteMensalAtual();
   const comprometimento = rendaTotal > 0 ? ((totalDespesas / rendaTotal) * 100).toFixed(1) : '0';
 
   const despesasTexto = estado.despesas.length > 0
-    ? estado.despesas.map(d => `  - ${d.nome}: ${formatarMoeda(d.valor)} (${d.status})`).join('\n')
+    ? estado.despesas.map(d => {
+        const rec = d.recorrencia === 'fixa_continua'
+          ? ' | fixa contínua'
+          : d.recorrencia === 'fixa_prazo'
+            ? ` | fixa ${d.mesAtual}/${d.totalMeses}`
+            : ' | avulsa';
+        return `  - ${d.nome}: ${formatarMoeda(d.valor)} (${d.status}${rec})`;
+      }).join('\n')
     : '  (nenhuma despesa cadastrada)';
+
+  const vendasAtivas = (estado.vendas || []);
+  const vendasTexto = vendasAtivas.length > 0
+    ? vendasAtivas.map(v => {
+        const total = v.tipo === 'vista' ? v.valorParcela : v.valorParcela * v.totalParcelas;
+        const recebido = (v.recebimentos || []).reduce((s, r) => s + (Number(r.valor) || 0), 0);
+        return `  - ${v.nome} (${v.tipo === 'vista' ? 'à vista' : `${v.totalParcelas} parcelas`}): total ${formatarMoeda(total)}, recebido ${formatarMoeda(recebido)}, pendente ${formatarMoeda(Math.max(total - recebido, 0))}`;
+      }).join('\n')
+    : '  (nenhuma venda cadastrada)';
 
   const metasTexto = estado.metas.length > 0
     ? estado.metas.map(m => {
@@ -106,7 +100,8 @@ function construirContextoFinanceiro() {
 
 DADOS FINANCEIROS ATUAIS DO USUÁRIO:
 - Salário mensal: ${formatarMoeda(estado.salario)}
-- Outras entradas extras: ${formatarMoeda(totalEntradas)}
+- Outras entradas avulsas: ${formatarMoeda(totalEntradas)}
+- Vendas recebidas no mês: ${formatarMoeda(totalVendas)}
 - Renda total: ${formatarMoeda(rendaTotal)}
 - Total de despesas: ${formatarMoeda(totalDespesas)} (${estado.despesas.length} conta(s))
 - Comprometimento da renda: ${comprometimento}%
@@ -116,6 +111,12 @@ DADOS FINANCEIROS ATUAIS DO USUÁRIO:
 - Valor já investido: ${formatarMoeda(estado.valorInvestidoAtual)}
 - Rentabilidade mensal: ${estado.taxaRentabilidade}% a.m.
 - Período de projeção configurado: ${estado.periodoProjecao} meses
+
+VENDAS E RECEBIMENTOS:
+${vendasTexto}
+
+OUTRAS ENTRADAS (incluindo pendentes):
+${JSON.stringify(estado.entradas)}
 
 DESPESAS:
 ${despesasTexto}
@@ -134,7 +135,7 @@ Ações disponíveis:
 - investir: {"tipo":"investir","valor":150} — soma (ou subtrai, se negativo) um valor ao "Valor já investido" geral do usuário, quando o pedido for sobre investimentos de forma genérica, sem citar uma meta específica.
 - criar_meta: {"tipo":"criar_meta","nome":"Nome","valorObjetivo":1000,"valorAtual":0,"icone":"fa-car"} — cria uma meta nova. Ícones válidos: fa-car, fa-house, fa-plane, fa-graduation-cap, fa-umbrella-beach, fa-heart-pulse, fa-laptop, fa-mobile-screen, fa-gift, fa-piggy-bank.
 - adicionar_despesa: {"tipo":"adicionar_despesa","nome":"Nome","valor":100,"pagamento":"PIX"}
-- adicionar_entrada: {"tipo":"adicionar_entrada","nome":"Nome","valor":100}
+- adicionar_entrada: {"tipo":"adicionar_entrada","nome":"Nome","valor":100,"recebido":false} — só use recebido:true se o usuário afirmar que recebeu.
 - ajustar_salario: {"tipo":"ajustar_salario","valor":5000}
 - definir_percentual_investimento: {"tipo":"definir_percentual_investimento","percentual":30}
 
@@ -181,7 +182,7 @@ function executarAcaoIA(acao) {
         const meta = encontrarMetaPorNome(acao.meta);
         const valor = Number(acao.valor);
         if (!meta) return { ok: false, mensagem: `Não encontrei a meta "${acao.meta}". Metas disponíveis: ${listaNomesMetas()}.` };
-        if (isNaN(valor) || valor <= 0) return { ok: false, mensagem: `Valor inválido para o aporte na meta "${meta.nome}".` };
+        if (!Number.isFinite(valor) || valor <= 0) return { ok: false, mensagem: `Valor inválido para o aporte na meta "${meta.nome}".` };
 
         const concluidaAntes = meta.valorAtual >= meta.valorObjetivo;
         meta.valorAtual += valor;
@@ -196,7 +197,7 @@ function executarAcaoIA(acao) {
 
       case 'investir': {
         const valor = Number(acao.valor);
-        if (isNaN(valor)) return { ok: false, mensagem: 'Valor inválido para ajuste do investimento.' };
+        if (!Number.isFinite(valor)) return { ok: false, mensagem: 'Valor inválido para ajuste do investimento.' };
         estado.valorInvestidoAtual = Math.max((estado.valorInvestidoAtual || 0) + valor, 0);
         registrarAtividade('aporte', 'Valor investido atualizado via IA', valor);
         return { ok: true, mensagem: `Atualizei seu valor investido em ${formatarMoeda(valor)}. Total agora: ${formatarMoeda(estado.valorInvestidoAtual)}.` };
@@ -207,7 +208,7 @@ function executarAcaoIA(acao) {
         const valorObjetivo = Number(acao.valorObjetivo);
         const valorAtual = Number(acao.valorAtual) || 0;
         if (!nome) return { ok: false, mensagem: 'Nome da meta não informado.' };
-        if (isNaN(valorObjetivo) || valorObjetivo <= 0) return { ok: false, mensagem: `Valor objetivo inválido para a meta "${nome}".` };
+        if (!Number.isFinite(valorObjetivo) || valorObjetivo <= 0) return { ok: false, mensagem: `Valor objetivo inválido para a meta "${nome}".` };
 
         const agora = new Date().toISOString();
         estado.metas.push({
@@ -229,7 +230,7 @@ function executarAcaoIA(acao) {
       case 'adicionar_despesa': {
         const nome = (acao.nome || '').toString().trim();
         const valor = Number(acao.valor);
-        if (!nome || isNaN(valor) || valor <= 0) return { ok: false, mensagem: 'Dados inválidos para adicionar a despesa.' };
+        if (!nome || !Number.isFinite(valor) || valor <= 0) return { ok: false, mensagem: 'Dados inválidos para adicionar a despesa.' };
         estado.despesas.push({
           id: gerarId(),
           nome,
@@ -237,7 +238,7 @@ function executarAcaoIA(acao) {
           pagamento: acao.pagamento || 'PIX',
           vencimento: acao.vencimento || '',
           dataPagamento: '',
-          status: acao.status || 'Pendente'
+          status: acao.status === 'Pago' ? 'Pago' : 'Pendente', recorrencia:'unica', totalMeses:1, mesAtual:1
         });
         registrarAtividade('valor', `Despesa "${nome}" adicionada via IA`, valor);
         return { ok: true, mensagem: `Adicionei a despesa "${nome}" de ${formatarMoeda(valor)}.` };
@@ -246,15 +247,15 @@ function executarAcaoIA(acao) {
       case 'adicionar_entrada': {
         const nome = (acao.nome || '').toString().trim();
         const valor = Number(acao.valor);
-        if (!nome || isNaN(valor) || valor <= 0) return { ok: false, mensagem: 'Dados inválidos para adicionar a entrada.' };
-        estado.entradas.push({ id: gerarId(), nome, valor, data: acao.data || '' });
+        if (!nome || !Number.isFinite(valor) || valor <= 0) return { ok: false, mensagem: 'Dados inválidos para adicionar a entrada.' };
+        estado.entradas.push({ id: gerarId(), nome, valor, data: acao.data || '', recebido: acao.recebido === true, dataRecebimento: acao.recebido === true ? new Date().toISOString().slice(0,10) : '' });
         registrarAtividade('valor', `Entrada "${nome}" adicionada via IA`, valor);
         return { ok: true, mensagem: `Adicionei a entrada "${nome}" de ${formatarMoeda(valor)}.` };
       }
 
       case 'ajustar_salario': {
         const valor = Number(acao.valor);
-        if (isNaN(valor) || valor <= 0) return { ok: false, mensagem: 'Valor de salário inválido.' };
+        if (!Number.isFinite(valor) || valor <= 0) return { ok: false, mensagem: 'Valor de salário inválido.' };
         estado.salario = valor;
         registrarAtividade('valor', 'Salário atualizado via IA', valor);
         return { ok: true, mensagem: `Atualizei seu salário para ${formatarMoeda(valor)}.` };
@@ -262,7 +263,7 @@ function executarAcaoIA(acao) {
 
       case 'definir_percentual_investimento': {
         let percentual = Number(acao.percentual);
-        if (isNaN(percentual)) return { ok: false, mensagem: 'Percentual inválido.' };
+        if (!Number.isFinite(percentual)) return { ok: false, mensagem: 'Percentual inválido.' };
         percentual = Math.min(Math.max(percentual, 0), 100);
         const slider = document.getElementById('sliderInvestimento');
         if (slider) slider.value = percentual;
@@ -295,7 +296,7 @@ function processarAcoesIA(texto) {
       continue;
     }
     const lista = Array.isArray(acaoObj) ? acaoObj : [acaoObj];
-    lista.forEach(a => resultados.push(executarAcaoIA(a)));
+    lista.forEach(a => { if(window.confirm('Autorizar alteração financeira?\n'+JSON.stringify(a,null,2))) resultados.push(executarAcaoIA(a)); else resultados.push({ok:false,mensagem:'Alteração cancelada.'}); });
   }
 
   const textoLimpo = texto.replace(regex, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -343,17 +344,12 @@ async function enviarMensagemIA(origem = 'tab') {
   const provedor = localStorage.getItem('cofrinho_provedor_ia') || 'groq';
   const modelo = localStorage.getItem('cofrinho_modelo') || 'llama-3.3-70b-versatile';
 
-  if (!chave) {
-    mostrarToast('Configure sua chave de API nas Configurações.', 'error');
-    if (origem === 'float') fecharIAFlutuante();
-    mudarAba('config');
-    return;
-  }
-
   const { input, sendBtn, welcome } = elementosChatIA(origem);
   if (!input) return;
+  if (iaOcupada) return;
   const texto = input.value.trim();
   if (!texto) return;
+  iaOcupada=true;
 
   if (welcome) welcome.style.display = 'none';
   const outroWelcome = elementosChatIA(origem === 'float' ? 'tab' : 'float').welcome;
@@ -372,69 +368,11 @@ async function enviarMensagemIA(origem = 'tab') {
     const systemPrompt = construirContextoFinanceiro();
     let conteudoResposta = '';
 
-    if (provedor === 'groq') {
-      const url = 'https://api.groq.com/openai/v1/chat/completions';
-      const body = {
-        model: modelo,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...iaMensagens
-        ],
-        temperature: 0.7,
-        max_tokens: 800
-      };
-
-      const resposta = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${chave}`
-        },
-        body: JSON.stringify(body)
-      });
-
-      if (!resposta.ok) {
-        const erro = await resposta.json().catch(() => ({}));
-        throw new Error(erro?.error?.message || `Erro HTTP ${resposta.status}`);
-      }
-
-      const dados = await resposta.json();
-      conteudoResposta = dados?.choices?.[0]?.message?.content || 'Não consegui gerar uma resposta.';
-
-    } else {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${chave}`;
-      const historicoGemini = iaMensagens.slice(0, -1).map(m => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }]
-      }));
-
-      const body = {
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [
-          ...historicoGemini,
-          { role: 'user', parts: [{ text: texto }] }
-        ],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
-      };
-
-      const resposta = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-
-      if (!resposta.ok) {
-        const erro = await resposta.json().catch(() => ({}));
-        throw new Error(erro?.error?.message || `Erro HTTP ${resposta.status}`);
-      }
-
-      const dados = await resposta.json();
-      conteudoResposta = dados?.candidates?.[0]?.content?.parts?.[0]?.text || 'Não consegui gerar uma resposta.';
-    }
+    conteudoResposta = chave ? await consultarModeloIA(provedor,chave,modelo,systemPrompt,iaMensagens) : respostaInteligenciaLocal(texto);
 
     // Processa possíveis ações (alteração de dados) embutidas na resposta da IA
-    const { textoLimpo, resultados, houveAcao } = processarAcoesIA(conteudoResposta);
-    let conteudoFinal = textoLimpo || 'Feito!';
+    const { textoLimpo, resultados, houveAcao } = (chave ? processarAcoesIA(conteudoResposta) : {textoLimpo:conteudoResposta,resultados:[],houveAcao:false});
+    let conteudoFinal = textoLimpo || 'Resultado da solicitação:';
 
     if (houveAcao && resultados.length) {
       const linhas = resultados.map(r => `${r.ok ? '✅' : '⚠️'} ${r.mensagem}`);
@@ -447,8 +385,11 @@ async function enviarMensagemIA(origem = 'tab') {
 
   } catch (err) {
     console.error('Erro IA:', err);
+    iaMensagens.pop();
+    input.value=texto;
     iaMensagens.push({ role: 'assistant', content: `❌ Erro ao conectar com a IA: ${err.message}` });
   } finally {
+    iaOcupada=false;
     removerDigitandoIA();
     document.querySelectorAll('#iaSendBtn, #iaFloatSendBtn').forEach(b => b.disabled = false);
     renderizarMensagensIA();
@@ -462,7 +403,7 @@ function mostrarDigitandoIA() {
     const typing = document.createElement('div');
     typing.className = 'ia-message assistant ia-typing-msg';
     typing.innerHTML = `
-      <div class="ia-message-avatar"><i class="fa-solid fa-robot"></i></div>
+      <div class="ia-message-avatar"><span class="intelligence-orb" aria-hidden="true"></span></div>
       <div class="ia-typing"><span></span><span></span><span></span></div>
     `;
     messagesEl.appendChild(typing);
@@ -476,7 +417,7 @@ function removerDigitandoIA() {
 function renderizarMensagensIA() {
   const html = iaMensagens.map(m => {
     const isUser = m.role === 'user';
-    const avatar = isUser ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-robot"></i>';
+    const avatar = isUser ? '<i class="fa-solid fa-user"></i>' : '<span class="intelligence-orb" aria-hidden="true"></span>';
     const texto = escaparHTML(m.content)
       .replace(/\n/g, '<br>')
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -511,3 +452,5 @@ function usarSugestao(texto, origem = 'tab') {
   }
 }
 
+
+function desconectarIA(){localStorage.removeItem("cofrinho_apiKey");iaMensagens=[];inicializarIA();renderizarMensagensIA();mostrarToast("Inteligência local ativada.","success");}

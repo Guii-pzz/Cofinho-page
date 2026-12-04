@@ -6,39 +6,76 @@
 /* =========================================================
    SAÚDE FINANCEIRA E RESUMO
    ========================================================= */
-function atualizarBannerSaude(rendaTotal, totalDespesas, saldoRestante) {
-  const banner = document.getElementById('healthBanner');
-  const texto = document.getElementById('healthBannerText');
-  const icon = banner.querySelector('i');
+let ultimaSaudeFinanceira = null;
+function mostrarToastSaude(mensagem, tipo, icone) {
+  document.getElementById('healthToast')?.remove();
+  const toast = document.createElement('div');
+  toast.id = 'healthToast';
+  toast.className = `toast health-toast ${tipo}`;
+  const icon = document.createElement('i');
+  icon.className = icone;
+  icon.setAttribute('aria-hidden', 'true');
+  const texto = document.createElement('div');
+  texto.className = 'health-toast-text';
+  texto.setAttribute('role', 'status');
+  const titulo = document.createElement('strong');
+  titulo.textContent = 'Saúde financeira';
+  const detalhe = document.createElement('span');
+  detalhe.textContent = mensagem;
+  texto.append(titulo, detalhe);
+  const fechar = document.createElement('button');
+  fechar.type = 'button';
+  fechar.className = 'health-toast-close';
+  fechar.setAttribute('aria-label', 'Fechar aviso de saúde financeira');
+  fechar.textContent = '×';
+  let timer;
+  const remover = () => { clearTimeout(timer); toast.remove(); };
+  const iniciar = () => { clearTimeout(timer); timer = setTimeout(remover, 6000); };
+  fechar.addEventListener('click', remover);
+  toast.addEventListener('mouseenter', () => clearTimeout(timer));
+  toast.addEventListener('mouseleave', iniciar);
+  toast.addEventListener('focusin', () => clearTimeout(timer));
+  toast.addEventListener('focusout', iniciar);
+  toast.append(icon, texto, fechar);
+  document.getElementById('toast-container').appendChild(toast);
+  iniciar();
+}
 
-  banner.className = 'health-banner';
+function atualizarBannerSaude(rendaTotal, totalDespesas, saldoRestante) {
+  let tipo, icone, mensagem;
 
   if (rendaTotal <= 0) {
-    banner.classList.add('neutral');
-    icon.className = 'fa-solid fa-circle-info';
-    texto.textContent = 'Informe seu salário e cadastre despesas para ver sua saúde financeira.';
+    tipo = 'neutral';
+    icone = 'fa-solid fa-circle-info';
+    mensagem = 'Informe seu salário e cadastre despesas para ver sua saúde financeira.';
+    ultimaSaudeFinanceira = null;
+    document.getElementById('healthToast')?.remove();
     return;
   }
 
   const comprometimento = (totalDespesas / rendaTotal) * 100;
 
   if (saldoRestante < 0) {
-    banner.classList.add('negative');
-    icon.className = 'fa-solid fa-circle-exclamation';
-    texto.textContent = `Atenção: suas despesas ultrapassam a renda em ${formatarMoeda(Math.abs(saldoRestante))}. Revise seus gastos.`;
+    tipo = 'negative';
+    icone = 'fa-solid fa-circle-exclamation';
+    mensagem = `Atenção: suas despesas ultrapassam a renda em ${formatarMoeda(Math.abs(saldoRestante))}. Revise seus gastos.`;
   } else if (comprometimento >= 90) {
-    banner.classList.add('warning');
-    icon.className = 'fa-solid fa-triangle-exclamation';
-    texto.textContent = `Cuidado: ${comprometimento.toFixed(0)}% da renda já está comprometido. Sobram apenas ${formatarMoeda(saldoRestante)}.`;
+    tipo = 'warning';
+    icone = 'fa-solid fa-triangle-exclamation';
+    mensagem = `Cuidado: ${comprometimento.toFixed(0)}% da renda já está comprometido. Sobram apenas ${formatarMoeda(saldoRestante)}.`;
   } else if (comprometimento >= 70) {
-    banner.classList.add('warning');
-    icon.className = 'fa-solid fa-chart-line';
-    texto.textContent = `Situação moderada: ${comprometimento.toFixed(0)}% comprometido. Saldo restante de ${formatarMoeda(saldoRestante)}.`;
+    tipo = 'warning';
+    icone = 'fa-solid fa-chart-line';
+    mensagem = `Situação moderada: ${comprometimento.toFixed(0)}% comprometido. Saldo restante de ${formatarMoeda(saldoRestante)}.`;
   } else {
-    banner.classList.add('positive');
-    icon.className = 'fa-solid fa-circle-check';
-    texto.textContent = `Boa saúde financeira! Você comprometeu ${comprometimento.toFixed(0)}% da renda e ainda tem ${formatarMoeda(saldoRestante)} disponíveis.`;
+    tipo = 'positive';
+    icone = 'fa-solid fa-circle-check';
+    mensagem = `Boa saúde financeira! Você comprometeu ${comprometimento.toFixed(0)}% da renda e ainda tem ${formatarMoeda(saldoRestante)} disponíveis.`;
   }
+  const chave = `${tipo}:${mensagem}`;
+  if (chave === ultimaSaudeFinanceira) return;
+  ultimaSaudeFinanceira = chave;
+  mostrarToastSaude(mensagem, tipo, icone);
 }
 
 function atualizarBarraComprometimento(rendaTotal, totalDespesas) {
@@ -61,38 +98,60 @@ function atualizarBarraComprometimento(rendaTotal, totalDespesas) {
 }
 
 function obterTotalEntradas() {
-  return estado.entradas.reduce((soma, e) => soma + e.valor, 0);
+  const mes = estado.mesReferencia || new Date().toISOString().slice(0,7);
+  return estado.entradas.filter(e => e.recebido === true && (e.dataRecebimento || e.data || '').slice(0,7) === mes).reduce((soma, e) => soma + e.valor, 0);
+}
+
+function obterTotalVendasMes() {
+  if (!Array.isArray(estado.vendas)) return 0;
+  const mes = estado.mesReferencia || new Date().toISOString().slice(0,7);
+  return estado.vendas.reduce((soma, v) => soma + (v.recebimentos || []).filter(r => (r.data || '').slice(0,7) === mes).reduce((s, r) => s + (Number(r.valor)||0), 0), 0);
 }
 
 function obterRendaTotal() {
-  return estado.salario + obterTotalEntradas();
+  return estado.salario + obterTotalEntradas() + obterTotalVendasMes();
 }
 
 function calcularResumo() {
   const totalDespesas = estado.despesas.reduce((soma, d) => soma + d.valor, 0);
   const totalEntradas = obterTotalEntradas();
+  const totalVendas = obterTotalVendasMes();
+  const totalExtrasMaisVendas = totalEntradas + totalVendas;
   const rendaTotal = obterRendaTotal();
   const saldoRestante = rendaTotal - totalDespesas;
   const qtdDespesas = estado.despesas.length;
   const qtdEntradas = estado.entradas.length;
+  const qtdVendas = (estado.vendas || []).filter(v => v.parcelaAtual <= v.totalParcelas).length;
 
   document.getElementById('cardSalario').textContent = formatarMoeda(rendaTotal);
+  const partesRenda = [];
+  if (totalEntradas > 0) partesRenda.push('extras');
+  if (totalVendas > 0) partesRenda.push('vendas');
   document.getElementById('cardRendaSub').textContent =
-    totalEntradas > 0
-      ? `Salário ${formatarMoeda(estado.salario)} + extras`
+    partesRenda.length > 0
+      ? `Salário + ${partesRenda.join(' + ')}`
       : 'Apenas salário';
-  document.getElementById('cardEntradas').textContent = formatarMoeda(totalEntradas);
-  document.getElementById('cardEntradasSub').textContent =
-    qtdEntradas > 0
-      ? `${qtdEntradas} entrada${qtdEntradas !== 1 ? 's' : ''} além do salário`
-      : 'Nenhuma entrada extra';
+
+  document.getElementById('cardEntradas').textContent = formatarMoeda(totalExtrasMaisVendas);
+  if (qtdEntradas > 0 || qtdVendas > 0) {
+    document.getElementById('cardEntradasSub').textContent =
+      `Avulsas: ${formatarMoeda(totalEntradas)} · Vendas: ${formatarMoeda(totalVendas)}`;
+  } else {
+    document.getElementById('cardEntradasSub').textContent = 'Nenhuma entrada ou venda';
+  }
+
   document.getElementById('cardDespesas').textContent = formatarMoeda(totalDespesas);
   document.getElementById('cardDespesasSub').textContent = `${qtdDespesas} conta${qtdDespesas !== 1 ? 's' : ''}`;
 
   document.getElementById('salarioAtualDisplay').textContent = formatarMoeda(estado.salario);
   document.getElementById('totalEntradasDisplay').textContent = formatarMoeda(totalEntradas);
+  const totalVendasEl = document.getElementById('totalVendasMesDisplay');
+  if (totalVendasEl) totalVendasEl.textContent = formatarMoeda(totalVendas);
+
   document.getElementById('resumoSalario').textContent = formatarMoeda(estado.salario);
   document.getElementById('resumoEntradas').textContent = formatarMoeda(totalEntradas);
+  const resumoVendasEl = document.getElementById('resumoVendas');
+  if (resumoVendasEl) resumoVendasEl.textContent = formatarMoeda(totalVendas);
   document.getElementById('resumoRendaTotal').textContent = formatarMoeda(rendaTotal);
   document.getElementById('resumoDespesas').textContent = formatarMoeda(totalDespesas);
   document.getElementById('resumoSaldo').textContent = formatarMoeda(saldoRestante);

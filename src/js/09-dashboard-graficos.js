@@ -29,8 +29,52 @@ function projetarPatrimonio(valorInicial, aporteMensal, taxaMensalPercentual, me
   return pontos;
 }
 
+function projetarPatrimonioDinamico(valorInicial, taxaMensalPercentual, meses) {
+  const taxa = (taxaMensalPercentual || 0) / 100;
+  const percentualInvest = (estado.percentualInvestimento || 0) / 100;
+  const vendas = Array.isArray(estado.vendas) ? estado.vendas : [];
+  const despesas = Array.isArray(estado.despesas) ? estado.despesas : [];
+  const possuiDespesasFixas = despesas.some(d => d.recorrencia === 'fixa_continua' || d.recorrencia === 'fixa_prazo');
+  const totalDespesasBase = despesas.reduce((s, d) => s + d.valor, 0);
+
+  const pontos = [{ mes: 0, valor: valorInicial, investido: valorInicial, rendimentos: 0 }];
+  let saldo = valorInicial;
+  let totalAportado = valorInicial;
+
+  for (let m = 1; m <= meses; m++) {
+    const vendasMes = vendas
+      .filter(v => (v.parcelaAtual + m - 1) <= v.totalParcelas)
+      .reduce((s, v) => s + v.valorParcela, 0);
+
+    const extrasMes = m === 1 && typeof obterTotalEntradas === 'function'
+      ? obterTotalEntradas()
+      : 0;
+
+    let despesasMes = totalDespesasBase;
+    if (m > 1 && possuiDespesasFixas) {
+      despesasMes = despesas.reduce((s, d) => {
+        if (d.recorrencia === 'fixa_continua') return s + d.valor;
+        if (d.recorrencia === 'fixa_prazo' && (d.mesAtual + m - 1) <= d.totalMeses) {
+          return s + d.valor;
+        }
+        return s;
+      }, 0);
+    }
+
+    const rendaMes = estado.salario + extrasMes + vendasMes;
+    const saldoLivreMes = rendaMes - despesasMes;
+    const aporteMes = saldoLivreMes > 0 ? saldoLivreMes * percentualInvest : 0;
+
+    saldo = saldo * (1 + taxa) + aporteMes;
+    totalAportado += aporteMes;
+    const rendimentos = Math.max(saldo - totalAportado, 0);
+    pontos.push({ mes: m, valor: saldo, investido: totalAportado, rendimentos });
+  }
+
+  return pontos;
+}
+
 function atualizarDashboard() {
-  if (typeof Chart === 'undefined') return;
   clearTimeout(_dashboardDebounceTimer);
   _dashboardDebounceTimer = setTimeout(_executarAtualizacaoDashboard, 80);
 }
@@ -38,7 +82,7 @@ function atualizarDashboard() {
 function _executarAtualizacaoDashboard() {
   const aporteMensal = calcularAporteMensalAtual();
   const periodo = Math.max(parseInt(document.getElementById('inputPeriodoProjecao')?.value, 10) || 12, 1);
-  const pontos = projetarPatrimonio(estado.valorInvestidoAtual, aporteMensal, estado.taxaRentabilidade, periodo);
+  const pontos = projetarPatrimonioDinamico(estado.valorInvestidoAtual, estado.taxaRentabilidade, periodo);
   const ultimo = pontos[pontos.length - 1];
 
   const totalInvestidoHoje = estado.valorInvestidoAtual;
@@ -63,13 +107,14 @@ function _executarAtualizacaoDashboard() {
   document.getElementById('dashSaldoMini').textContent = formatarMoeda(rendaTotal - totalDespesas);
 
   renderizarMetaPrincipal();
-  renderizarChartPatrimonio(pontos);
-  renderizarChartComparativo(ultimo);
-  renderizarChartProjecao(pontos);
+  if (typeof Chart !== 'undefined') {
+    renderizarChartPatrimonio(pontos);
+    renderizarChartComparativo(ultimo);
+    renderizarChartProjecao(pontos);
+  }
 }
 
 function atualizarDashboardImediato() {
-  if (typeof Chart === 'undefined') return;
   _executarAtualizacaoDashboard();
 }
 
@@ -83,7 +128,7 @@ function renderizarMetaPrincipal() {
       <div class="meta-principal-vazio">
         <i class="fa-solid fa-bullseye"></i>
         <p>Você ainda não tem metas cadastradas.</p>
-        <small>Crie uma na aba Metas para acompanhar aqui.</small>
+        <small>Crie uma em Planejamento → Metas para acompanhar aqui.</small>
       </div>`;
     lista.innerHTML = '';
     return;
@@ -143,6 +188,7 @@ function obterOpcoesChartBase() {
   const corGrade = escuro ? 'rgba(148,163,184,0.15)' : '#eef2f1';
   return {
     responsive: true,
+    interaction: {mode: "index", intersect: false},
     maintainAspectRatio: false,
     plugins: { legend: { display: true, labels: { color: corTexto, font: { family: "'Plus Jakarta Sans', sans-serif" }, boxWidth: 12, usePointStyle: true } } },
     scales: {
@@ -170,10 +216,10 @@ function renderizarChartPatrimonio(pontos) {
       datasets: [{
         label: 'Patrimônio projetado',
         data: dados,
-        borderColor: '#0f766e',
+        borderColor: estaModoEscuro() ? '#62d9b8' : '#08796a',
         backgroundColor: 'rgba(20,184,166,0.14)',
-        borderWidth: 2.5,
-        tension: 0.35,
+        borderWidth: 3,
+        tension: 0.42,
         fill: true,
         pointRadius: 0,
         pointHoverRadius: 5
@@ -221,7 +267,7 @@ function renderizarChartProjecao(pontos) {
         {
           label: 'Investido (aportes)',
           data: pontos.map(p => p.investido),
-          borderColor: '#0f766e',
+          borderColor: estaModoEscuro() ? '#62d9b8' : '#08796a',
           backgroundColor: 'rgba(15,118,110,0.08)',
           borderWidth: 2,
           tension: 0.3,

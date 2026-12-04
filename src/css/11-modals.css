@@ -123,3 +123,17 @@
   }
   .hidden{ display: none !important; }
 
+
+/* Aviso flutuante de saúde financeira */
+.toast.health-toast { background: var(--card-solid); color: var(--text-main); border: 1px solid var(--border); border-left: 4px solid var(--success); align-items: flex-start; max-width: 400px; }
+.toast.health-toast.warning { border-left-color: var(--warning); }
+.toast.health-toast.negative { border-left-color: var(--danger); }
+.health-toast > i { color: var(--success); margin-top: 3px; }
+.health-toast.warning > i { color: var(--warning); }
+.health-toast.negative > i { color: var(--danger); }
+.health-toast-text { flex: 1; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.health-toast-text strong, .health-toast-text span { display: block; }
+.health-toast-text strong { margin-bottom: 4px; }
+.health-toast-close { background: transparent; color: var(--text-main); border: 0; cursor: pointer; font-size: 24px; line-height: 1; padding: 0 4px; }
+@media (max-width: 600px) { .toast.health-toast { min-width: 0; max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .toast.health-toast { animation: none; } }

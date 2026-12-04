@@ -1,0 +1,52 @@
+/* Cofrinho v3 — visual mais limpo e mobile-first */
+:root{--radius:18px;--radius-sm:12px;--shadow:0 2px 5px rgba(15,23,42,.025),0 12px 30px rgba(15,23,42,.045);--primary:#0b756b;--primary-mid:#13a89a;--primary-dark:#075b53;--body-gradient:linear-gradient(180deg,#f7faf9,#f2f6f5)}
+body{letter-spacing:-.01em}
+.section-kicker{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--primary);display:block;margin-bottom:8px}
+.dash-intro{margin:0 0 18px}.dash-intro h2,.section-heading h2{font-size:clamp(21px,3vw,28px);font-weight:800;letter-spacing:-.045em;line-height:1.2}.dash-intro p,.section-heading p{font-size:13px;color:var(--text-muted);margin-top:7px;line-height:1.5}
+.section-heading{margin:5px 0 18px}
+.recebimentos-group{min-width:0}.recebimentos-group .panel{margin-bottom:14px}
+.hero-card{box-shadow:0 6px 22px rgba(15,23,42,.08);border:1px solid rgba(255,255,255,.12);min-width:0}
+.hero-card.alt{background:linear-gradient(150deg,#087f75,#07574f);box-shadow:0 6px 22px rgba(15,23,42,.08)}
+.hero-card.gold{background:linear-gradient(150deg,#d2a044,#a77323);box-shadow:0 6px 22px rgba(15,23,42,.08)}
+.hero-card.dark{background:linear-gradient(150deg,#37475b,#1e293b);box-shadow:0 6px 22px rgba(15,23,42,.08)}
+.hero-card .h-value,.indicator-card .value{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.panel,.chart-card,.indicator-card{border-color:var(--border);background:var(--card-solid)}
+.form-retratil summary{cursor:pointer}
+@media(max-width:760px){
+ .app{width:100%;max-width:100%;overflow-x:clip}
+ #page-dashboard,#page-financas{min-width:0}
+ .hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .hero-card{padding:16px 13px;min-height:134px;gap:9px}
+ .hero-card .h-label{font-size:10px;line-height:1.45;padding-right:18px;letter-spacing:.025em}
+ .hero-card .h-value{font-size:clamp(16px,4.6vw,22px);line-height:1.25}
+ .hero-card .h-sub{font-size:10.5px;line-height:1.4}
+ .hero-card .h-icon{top:14px;right:12px;font-size:14px}
+ .dash-grid{display:flex;flex-direction:column;gap:0;min-width:0}
+ .dash-grid>div{width:100%;min-width:0}
+ .chart-card{width:100%;min-width:0;padding:16px 13px;border-radius:16px}
+ .chart-card h2{font-size:14px;line-height:1.4}
+ .chart-wrap,.chart-wrap.small{height:220px;max-width:100%;min-width:0;overflow:hidden}
+ .chart-wrap canvas{display:block;max-width:100%!important;width:100%!important}
+ .recebimentos-group{grid-column:1/-1}
+ .recebimentos-group .panel{padding:17px 14px}
+ .recebimentos-group .entrada-display{min-width:0}
+ .recebimentos-group .entrada-display .val{overflow-wrap:anywhere}
+ .cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .indicator-card{min-width:0}
+ .indicator-card .value{font-size:clamp(14px,4.2vw,19px)}
+ .tabnav{max-width:100%;overscroll-behavior-x:contain}
+}
+@media(max-width:390px){.hero-grid{grid-template-columns:1fr}.hero-card{min-height:104px;padding:15px}.hero-card .h-value{font-size:22px}.hero-card .h-label{font-size:11px}.chart-wrap,.chart-wrap.small{height:190px}}
+body.dark-mode .panel,body.dark-mode .chart-card,body.dark-mode .indicator-card{background:var(--card-solid)}
+/* v4: navegação e hierarquia simplificadas */
+[hidden]{display:none!important}
+.quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}.quick-actions .btn{flex:1;justify-content:center}
+.planning-switch{display:flex;gap:5px;padding:5px;background:var(--card-solid);border:1px solid var(--border);border-radius:14px;margin-bottom:18px}.planning-switch button{flex:1;border:0;background:transparent;color:var(--text-muted);font:inherit;font-weight:700;padding:12px;border-radius:10px;cursor:pointer}.planning-switch button.active{background:var(--primary);color:white}
+.finance-breakdown summary{cursor:pointer;font-weight:700}.finance-breakdown[open] summary{margin-bottom:16px}
+#page-financas .main-grid{grid-template-columns:minmax(0,1fr);gap:0}
+.hero-card:not(:first-child){background:var(--card-solid);color:var(--text);border:1px solid var(--border);box-shadow:none}.hero-card:not(:first-child) .h-label,.hero-card:not(:first-child) .h-sub,.hero-card:not(:first-child) .h-icon{color:var(--text-muted);opacity:1}
+@media(max-width:760px){
+ .tabnav{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:4px;overflow:visible;margin-bottom:16px;background:var(--card-solid)}
+ .tabnav button{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:8px 1px;min-height:54px;font-size:10px}.tabnav button .tab-label{display:block;font-size:clamp(8px,2.1vw,11px);white-space:nowrap}.tabnav button i{font-size:15px}
+ .hero-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hero-card:first-child{grid-column:1/-1;min-height:112px}.hero-card:not(:first-child){min-height:96px;padding:12px}.hero-card:last-child{grid-column:1/-1;min-height:82px}.hero-card .h-value{font-size:clamp(16px,4.5vw,21px)}.hero-card:first-child .h-value{font-size:28px}.dash-grid>div:last-child{order:-1;display:flex;flex-direction:column}.dash-grid>div:last-child .chart-card:last-child{order:-1}.quick-actions .btn{font-size:12px;padding:10px 8px}.app{overflow-x:visible}.panel,.chart-card{min-width:0}
+}

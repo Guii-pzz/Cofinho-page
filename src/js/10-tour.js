@@ -10,7 +10,7 @@ const tourSlides = [
   {
     icone: 'fa-wallet',
     pagina: 'dashboard',
-    pageNome: 'Dashboard',
+    pageNome: 'Início',
     destaque: null,
     titulo: 'Bem-vindo ao Cofrinho',
     texto: 'Seu painel completo para organizar salário, despesas, investimentos e metas em um só lugar. Vamos fazer um tour rápido.'
@@ -18,7 +18,7 @@ const tourSlides = [
   {
     icone: 'fa-chart-pie',
     pagina: 'dashboard',
-    pageNome: 'Dashboard',
+    pageNome: 'Início',
     destaque: '.hero-grid',
     titulo: 'Dashboard',
     texto: 'Estes cartões mostram em tempo real: total investido, patrimônio projetado, rendimentos e aporte mensal.'
@@ -26,7 +26,7 @@ const tourSlides = [
   {
     icone: 'fa-bullseye',
     pagina: 'dashboard',
-    pageNome: 'Dashboard',
+    pageNome: 'Início',
     destaque: '#dashResumoMetasCard',
     titulo: 'Resumo de metas',
     texto: 'Aqui você acompanha o progresso de todas as suas metas de uma vez.'
@@ -37,20 +37,22 @@ const tourSlides = [
     pageNome: 'Finanças',
     destaque: '.cards-grid',
     titulo: 'Finanças',
-    texto: 'Cadastre salário, outras entradas e despesas com controle de saúde financeira.'
+    texto: 'Cadastre salário, despesas e vendas à vista ou parceladas. Confirme os recebimentos quando o dinheiro entrar.'
   },
   {
     icone: 'fa-seedling',
     pagina: 'simulador',
-    pageNome: 'Simulador',
+    plano: 'simulacao',
+    pageNome: 'Planejamento · Simulador',
     destaque: '#painelValorInvestido',
     titulo: 'Simulador',
     texto: 'Informe quanto já tem investido e a rentabilidade mensal esperada para projeção de juros compostos.'
   },
   {
     icone: 'fa-bullseye',
-    pagina: 'metas',
-    pageNome: 'Metas',
+    pagina: 'simulador',
+    plano: 'metas',
+    pageNome: 'Planejamento · Metas',
     destaque: '#painelNovaMeta',
     titulo: 'Metas',
     texto: 'Defina objetivos, valores e datas para acompanhar suas conquistas.'
@@ -65,8 +67,8 @@ const tourSlides = [
   },
   {
     icone: 'fa-wand-magic-sparkles',
-    pagina: 'dashboard',
-    pageNome: 'Dashboard',
+    pagina: 'config',
+    pageNome: 'Ajustes',
     destaque: '#btnCarregarDemo',
     titulo: 'Modo Demo',
     texto: 'Explore dados fictícios para testar a aplicação a qualquer momento.'
@@ -98,6 +100,7 @@ function fecharTour() {
 function renderizarTourSlide() {
   const slide = tourSlides[tourIndice];
   mudarAba(slide.pagina);
+  if (slide.plano) selecionarPlanejamento(slide.plano);
   document.getElementById('tourPageNome').textContent = slide.pageNome;
   aplicarDestaqueTour(slide.destaque);
 

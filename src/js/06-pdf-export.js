@@ -36,6 +36,7 @@ function obterDimensoesPagina(doc) {
 function obterResumoAtual() {
   const totalDespesas = estado.despesas.reduce((soma, d) => soma + d.valor, 0);
   const totalEntradas = obterTotalEntradas();
+  const totalVendas = typeof obterTotalVendasMes === 'function' ? obterTotalVendasMes() : 0;
   const rendaTotal = obterRendaTotal();
   const saldoRestante = rendaTotal - totalDespesas;
   const percentualInvestimento = estado.percentualInvestimento || 0;
@@ -48,6 +49,7 @@ function obterResumoAtual() {
   return {
     totalDespesas,
     totalEntradas,
+    totalVendas,
     rendaTotal,
     saldoRestante,
     valorInvestido,
@@ -168,7 +170,7 @@ function desenharCardsKPI(doc, y, resumo, landscape) {
 
   const cards = [
     { label: 'Entrou', value: formatarMoeda(resumo.rendaTotal), bg: PDF_CORES.primaryLight, cor: PDF_CORES.primary },
-    { label: 'Extras', value: formatarMoeda(resumo.totalEntradas), bg: PDF_CORES.successBg, cor: PDF_CORES.success },
+    { label: 'Extras + Vendas', value: formatarMoeda(resumo.totalEntradas + resumo.totalVendas), bg: PDF_CORES.successBg, cor: PDF_CORES.success },
     { label: 'Saiu', value: formatarMoeda(resumo.totalDespesas), bg: PDF_CORES.dangerBg, cor: PDF_CORES.danger },
     { label: 'Disponível', value: formatarMoeda(resumo.valorDisponivel), bg: PDF_CORES.warningBg, cor: PDF_CORES.warning }
   ];
@@ -281,14 +283,15 @@ function desenharSecaoResumos(doc, y, resumo, landscape) {
 
   y = desenharTituloSecao(doc, y, 'Resumo do mês');
 
+  const vendasAtivas = (estado.vendas || []).filter(v => v.parcelaAtual <= v.totalParcelas);
   const linhasFinanceiro = [
     ['Salário', formatarMoeda(estado.salario)],
-    ['Outras entradas', formatarMoeda(resumo.totalEntradas)],
+    ['Outras entradas (avulsas)', formatarMoeda(resumo.totalEntradas)],
+    ['Vendas recebidas no mês', formatarMoeda(resumo.totalVendas)],
     ['Renda total (entrou)', formatarMoeda(resumo.rendaTotal)],
     ['Total de despesas (saiu)', formatarMoeda(resumo.totalDespesas)],
     ['Saldo restante (sobrou)', formatarMoeda(resumo.saldoRestante)],
-    ['Contas pendentes', String(resumo.pendentes)],
-    ['Contas pagas', String(resumo.pagas)]
+    ['Contas pendentes / pagas', `${resumo.pendentes} / ${resumo.pagas}`]
   ];
 
   const linhasInvestimento = [
@@ -296,7 +299,7 @@ function desenharSecaoResumos(doc, y, resumo, landscape) {
     ['Valor investido', formatarMoeda(resumo.valorInvestido)],
     ['Disponível para gastar', formatarMoeda(resumo.valorDisponivel)],
     ['Qtd. de despesas', String(estado.despesas.length)],
-    ['Qtd. de entradas extras', String(estado.entradas.length)]
+    ['Qtd. de vendas ativas', String(vendasAtivas.length)]
   ];
 
   if (landscape) {
@@ -374,6 +377,40 @@ function desenharTabelaEntradas(doc, y, resumo, landscape) {
   return doc.lastAutoTable.finalY + 8;
 }
 
+function desenharTabelaVendas(doc, y, resumo, landscape) {
+  const { margem } = obterDimensoesPagina(doc);
+  const vendasAtivas = (estado.vendas || []).filter(v => v.parcelaAtual <= v.totalParcelas);
+  y = desenharTituloSecao(doc, y, 'Vendas cadastradas');
+
+  if (vendasAtivas.length === 0) {
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(...PDF_CORES.muted);
+    doc.text('Nenhuma venda cadastrada.', margem, y + 4);
+    return y + 12;
+  }
+
+  const corpoTabela = vendasAtivas.map(v => [
+    v.nome,
+    `${v.parcelaAtual}/${v.totalParcelas}`,
+    formatarMoeda(v.valorParcela),
+    formatarMoeda(v.valorParcela * v.totalParcelas)
+  ]);
+
+  doc.autoTable({
+    startY: y,
+    head: [['Item', 'Parcela', 'Valor/mês', 'Total venda']],
+    body: corpoTabela,
+    foot: [['Total mensal de vendas', `${vendasAtivas.length} ativa(s)`, formatarMoeda(resumo.totalVendas), '']],
+    ...estilosTabelaSimples(landscape),
+    columnStyles: landscape
+      ? { 0: { cellWidth: 'auto' }, 1: { halign: 'center', cellWidth: 28 }, 2: { halign: 'right', cellWidth: 36 }, 3: { halign: 'right', cellWidth: 36 } }
+      : { 0: { cellWidth: 'auto' }, 1: { halign: 'center', cellWidth: 24 }, 2: { halign: 'right', cellWidth: 30 }, 3: { halign: 'right', cellWidth: 30 } }
+  });
+
+  return doc.lastAutoTable.finalY + 8;
+}
+
 function desenharTabelaDespesas(doc, y, resumo, landscape) {
   const { margem } = obterDimensoesPagina(doc);
   y = desenharTituloSecao(doc, y, 'Minhas despesas');
@@ -386,14 +423,22 @@ function desenharTabelaDespesas(doc, y, resumo, landscape) {
     return y + 12;
   }
 
-  const corpoTabela = estado.despesas.map(d => [
-    d.nome,
-    formatarMoeda(d.valor),
-    d.pagamento,
-    formatarData(d.vencimento),
-    formatarData(d.dataPagamento),
-    d.status
-  ]);
+  const corpoTabela = estado.despesas.map(d => {
+    const rec = d.recorrencia || 'unica';
+    const tagRec = rec === 'fixa_continua'
+      ? ' (Fixa contínua)'
+      : rec === 'fixa_prazo'
+        ? ` (Fixa ${d.mesAtual}/${d.totalMeses})`
+        : '';
+    return [
+      `${d.nome}${tagRec}`,
+      formatarMoeda(d.valor),
+      d.pagamento,
+      formatarData(d.vencimento),
+      formatarData(d.dataPagamento),
+      d.status
+    ];
+  });
 
   const colStyles = landscape
     ? {
@@ -572,6 +617,7 @@ function gerarPDF() {
   y = desenharBarraComprometimento(doc, y, resumo);
   y = desenharSecaoResumos(doc, y, resumo, landscape);
   y = desenharTabelaEntradas(doc, y, resumo, landscape);
+  y = desenharTabelaVendas(doc, y, resumo, landscape);
   y = desenharTabelaDespesas(doc, y, resumo, landscape);
   if (incluirHistorico) {
     y = desenharTabelaHistorico(doc, y, landscape);

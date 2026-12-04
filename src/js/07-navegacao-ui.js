@@ -7,6 +7,8 @@
    NAVEGAÇÃO POR ABAS
    ========================================================= */
 function mudarAba(aba) {
+  if (aba === 'metas') { abrirPlanejamento('metas'); return; }
+  if (!document.getElementById(`page-${aba}`)) return;
   abaAtual = aba;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tabnav button').forEach(b => b.classList.remove('active'));
@@ -16,7 +18,7 @@ function mudarAba(aba) {
   if (pagina) pagina.classList.add('active');
   if (botao) botao.classList.add('active');
 
-  if (aba === 'dashboard') atualizarDashboard();
+  if (aba === 'dashboard' || aba === 'simulador') atualizarDashboard();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
   // Esconde o botão flutuante quando o usuário já está na aba de IA (evita redundância)
@@ -97,3 +99,16 @@ function salvarValorInvestidoAtual() {
   mostrarToast('Valores de investimento salvos!', 'success');
 }
 
+
+function selecionarPlanejamento(tipo) {
+  if (!['metas','simulacao'].includes(tipo)) return;
+  document.getElementById('plan-metas').hidden = tipo !== 'metas';
+  document.getElementById('plan-simulacao').hidden = tipo !== 'simulacao';
+  document.querySelectorAll('[data-plan]').forEach(b => { const ativo = b.dataset.plan === tipo; b.classList.toggle('active', ativo); b.setAttribute('aria-pressed', String(ativo)); });
+  if (tipo === 'simulacao') atualizarDashboard();
+}
+function abrirPlanejamento(tipo) { mudarAba('simulador'); selecionarPlanejamento(tipo); }
+document.addEventListener('DOMContentLoaded', () => selecionarPlanejamento('metas'));
+
+function selecionarFinancas(tipo) { if (!['geral','entradas'].includes(tipo)) return; for(const t of ['geral','entradas']) document.getElementById('fin-'+t).hidden=t!==tipo; document.querySelectorAll('[data-fin]').forEach(b=>{const ativo=b.dataset.fin===tipo;b.classList.toggle('active',ativo);b.setAttribute('aria-pressed',String(ativo));}); }
+document.addEventListener('DOMContentLoaded',()=>selecionarFinancas('geral'));

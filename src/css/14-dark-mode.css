@@ -3,8 +3,7 @@
    Switch de alternância e todas as sobrescritas de variáveis do Modo Escuro.
    ========================================================= */
 
-   MODO ESCURO (DARK MODE)
-   ========================================================= */
+/* MODO ESCURO (DARK MODE) */
 body, .panel, .indicator-card, .budget-bar-wrap, .modal-box, .field input,
 .field select, .entrada-item, .despesa-card, .resumo-item, .historico-card,
 .historico-metric, .check-field {

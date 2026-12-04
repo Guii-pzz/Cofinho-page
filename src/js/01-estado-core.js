@@ -11,6 +11,7 @@ let estado = {
   mesReferencia: '',
   despesas: [],
   entradas: [],
+  vendas: [],
   percentualInvestimento: 0,
   historico: [],
   valorInvestidoAtual: 0,
@@ -43,6 +44,34 @@ function formatarMesReferencia(yyyyMM) {
   const data = new Date(Number(ano), Number(mes) - 1, 1);
   const texto = data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
   return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+function somarMesesReferencia(yyyyMM, mesesAdicionar) {
+  if (!yyyyMM || !yyyyMM.includes('-')) return '';
+  const [anoStr, mesStr] = yyyyMM.split('-');
+  const ano = Number(anoStr);
+  const mes = Number(mesStr);
+  if (!ano || !mes) return '';
+  const data = new Date(ano, mes - 1 + mesesAdicionar, 1);
+  const novoAno = data.getFullYear();
+  const novoMes = String(data.getMonth() + 1).padStart(2, '0');
+  return `${novoAno}-${novoMes}`;
+}
+
+function avancarDataUmMes(dataISO) {
+  if (!dataISO || !dataISO.includes('-')) return '';
+  const [anoStr, mesStr, diaStr] = dataISO.split('-');
+  const ano = Number(anoStr);
+  const mes = Number(mesStr);
+  const dia = Number(diaStr);
+  if (!ano || !mes || !dia) return dataISO;
+
+  const alvoAno = mes === 12 ? ano + 1 : ano;
+  const alvoMes = mes === 12 ? 1 : mes + 1;
+  const ultimoDia = new Date(alvoAno, alvoMes, 0).getDate();
+  const diaAjustado = Math.min(dia, ultimoDia);
+
+  return `${alvoAno}-${String(alvoMes).padStart(2, '0')}-${String(diaAjustado).padStart(2, '0')}`;
 }
 
 function atualizarDisplayMesReferencia() {
@@ -117,14 +146,31 @@ function carregarDados() {
             ...d,
             valor: Number(d.valor) || 0,
             vencimento: d.vencimento || '',
-            dataPagamento: d.dataPagamento || ''
+            dataPagamento: d.dataPagamento || '',
+            recorrencia: d.recorrencia || 'unica',
+            totalMeses: Math.max(Number(d.totalMeses) || 1, 1),
+            mesAtual: Math.max(Number(d.mesAtual) || 1, 1)
           }))
         : [];
       estado.entradas = Array.isArray(parsed.entradas)
         ? parsed.entradas.map(e => ({
             ...e,
             valor: Number(e.valor) || 0,
-            data: e.data || ''
+            data: e.data || '',
+            recebido: e.recebido !== false,
+            dataRecebimento: e.dataRecebimento || (e.recebido !== false ? (e.data || new Date().toISOString().slice(0, 10)) : '')
+          }))
+        : [];
+      estado.vendas = Array.isArray(parsed.vendas)
+        ? parsed.vendas.map(v => ({
+            id: v.id || gerarId(),
+            nome: v.nome || 'Venda',
+            valorParcela: Number(v.valorParcela) || 0,
+            totalParcelas: Math.max(Number(v.totalParcelas) || 1, 1),
+            parcelaAtual: Math.max(Number(v.parcelaAtual) || 1, 1),
+            dataInicio: v.dataInicio || '',
+            tipo: v.tipo || 'parcelada',
+            recebimentos: Array.isArray(v.recebimentos) ? v.recebimentos : []
           }))
         : [];
       estado.percentualInvestimento = Number(parsed.percentualInvestimento) || 0;
@@ -156,6 +202,7 @@ function carregarDados() {
   atualizarDisplayMesReferencia();
   renderizarDespesas();
   renderizarEntradas();
+  if (typeof renderizarVendas === 'function') renderizarVendas();
   calcularResumo();
   renderizarHistorico();
   renderizarMetas();
@@ -190,16 +237,18 @@ function carregarDadosDemo() {
     salario: 6500,
     mesReferencia: mesAtual,
     despesas: [
-      { id: gerarId(), nome: 'Aluguel', valor: 1800, pagamento: 'PIX', vencimento: fmt(5), dataPagamento: fmt(4), status: 'Pendente' },
-      { id: gerarId(), nome: 'Supermercado', valor: 850, pagamento: 'Crédito', vencimento: fmt(-2), dataPagamento: fmt(0), status: 'Pendente' },
-      { id: gerarId(), nome: 'Internet', valor: 120, pagamento: 'Débito', vencimento: fmt(10), dataPagamento: fmt(-1), status: 'Pago' },
-      { id: gerarId(), nome: 'Academia', valor: 99, pagamento: 'Débito', vencimento: fmt(3), dataPagamento: '', status: 'Pendente' },
-      { id: gerarId(), nome: 'Transporte', valor: 280, pagamento: 'PIX', vencimento: '', dataPagamento: fmt(2), status: 'Pendente' }
+      { id: gerarId(), nome: 'Aluguel', valor: 1800, pagamento: 'PIX', vencimento: fmt(5), dataPagamento: fmt(4), status: 'Pendente', recorrencia: 'fixa_continua', totalMeses: 1, mesAtual: 1 },
+      { id: gerarId(), nome: 'Supermercado', valor: 850, pagamento: 'Crédito', vencimento: fmt(-2), dataPagamento: fmt(0), status: 'Pendente', recorrencia: 'unica', totalMeses: 1, mesAtual: 1 },
+      { id: gerarId(), nome: 'Internet', valor: 120, pagamento: 'Débito', vencimento: fmt(10), dataPagamento: fmt(-1), status: 'Pago', recorrencia: 'fixa_continua', totalMeses: 1, mesAtual: 1 },
+      { id: gerarId(), nome: 'Plano Academia', valor: 99, pagamento: 'Débito', vencimento: fmt(3), dataPagamento: '', status: 'Pendente', recorrencia: 'fixa_prazo', totalMeses: 12, mesAtual: 4 },
+      { id: gerarId(), nome: 'Transporte', valor: 280, pagamento: 'PIX', vencimento: '', dataPagamento: fmt(2), status: 'Pendente', recorrencia: 'unica', totalMeses: 1, mesAtual: 1 }
     ],
     entradas: [
-      { id: gerarId(), nome: 'Freelance design', valor: 1200, data: fmt(-5) },
-      { id: gerarId(), nome: 'Venda de usado', valor: 350, data: fmt(-12) },
-      { id: gerarId(), nome: 'Cashback', valor: 45, data: fmt(-2) }
+      { id: gerarId(), nome: 'Freelance design', valor: 1200, data: fmt(-5), recebido: true, dataRecebimento: fmt(-5) },
+      { id: gerarId(), nome: 'Cashback', valor: 45, data: fmt(-2), recebido: true, dataRecebimento: fmt(-2) }
+    ],
+    vendas: [
+      { id: gerarId(), nome: 'Celular antigo', valorParcela: 100, totalParcelas: 10, parcelaAtual: 1, dataInicio: fmt(-30), tipo: 'parcelada', recebimentos: [{ id: gerarId(), valor: 100, data: fmt(-2) }] }
     ],
     percentualInvestimento: 30,
     historico: [
@@ -303,6 +352,7 @@ function carregarDadosDemo() {
   atualizarDisplayMesReferencia();
   renderizarDespesas();
   renderizarEntradas();
+  if (typeof renderizarVendas === 'function') renderizarVendas();
   calcularResumo();
   renderizarHistorico();
   renderizarMetas();

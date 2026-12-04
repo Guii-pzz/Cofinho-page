@@ -13,6 +13,7 @@ function normalizarItemHistorico(item) {
     mes: item.mes,
     salario: Number(item.salario) || 0,
     totalEntradas: Number(item.totalEntradas) || 0,
+    totalVendas: Number(item.totalVendas) || 0,
     rendaTotal: Number(item.rendaTotal) || 0,
     totalDespesas: Number(item.totalDespesas) || 0,
     saldoRestante: Number(item.saldoRestante) || 0,
@@ -21,6 +22,7 @@ function normalizarItemHistorico(item) {
     valorDisponivel: Number(item.valorDisponivel) || 0,
     qtdDespesas: Number(item.qtdDespesas) || 0,
     qtdEntradas: Number(item.qtdEntradas) || 0,
+    qtdVendas: Number(item.qtdVendas) || 0,
     arquivadoEm: item.arquivadoEm || new Date().toISOString()
   };
 }
@@ -110,11 +112,15 @@ function renderizarAtividades() {
 
 function criarSnapshotMes() {
   const resumo = obterResumoAtual();
+  const vendasAtivas = Array.isArray(estado.vendas)
+    ? estado.vendas.filter(v => v.parcelaAtual <= v.totalParcelas)
+    : [];
   return {
     id: gerarId(),
     mes: estado.mesReferencia,
     salario: estado.salario,
     totalEntradas: resumo.totalEntradas,
+    totalVendas: resumo.totalVendas,
     rendaTotal: resumo.rendaTotal,
     totalDespesas: resumo.totalDespesas,
     saldoRestante: resumo.saldoRestante,
@@ -123,6 +129,7 @@ function criarSnapshotMes() {
     valorDisponivel: resumo.valorDisponivel,
     qtdDespesas: estado.despesas.length,
     qtdEntradas: estado.entradas.length,
+    qtdVendas: vendasAtivas.length,
     arquivadoEm: new Date().toISOString()
   };
 }
@@ -143,6 +150,7 @@ function agruparHistoricoPorAno() {
         saldoRestante: 0,
         valorInvestido: 0,
         totalEntradas: 0,
+        totalVendas: 0,
         meses: 0
       };
     }
@@ -151,6 +159,7 @@ function agruparHistoricoPorAno() {
     mapa[ano].saldoRestante += item.saldoRestante;
     mapa[ano].valorInvestido += item.valorInvestido;
     mapa[ano].totalEntradas += item.totalEntradas;
+    mapa[ano].totalVendas += item.totalVendas || 0;
     mapa[ano].meses += 1;
   });
   return Object.values(mapa).sort((a, b) => b.ano.localeCompare(a.ano));
@@ -169,8 +178,9 @@ function arquivarMesAtual() {
     mostrarToast('Informe o mês de referência antes de arquivar.');
     return;
   }
-  if (estado.salario <= 0 && estado.despesas.length === 0 && estado.entradas.length === 0) {
-    mostrarToast('Cadastre salário, entradas ou despesas antes de arquivar.');
+  const temVendas = Array.isArray(estado.vendas) && estado.vendas.length > 0;
+  if (estado.salario <= 0 && estado.despesas.length === 0 && estado.entradas.length === 0 && !temVendas) {
+    mostrarToast('Cadastre salário, entradas, vendas ou despesas antes de arquivar.');
     return;
   }
 
@@ -183,30 +193,106 @@ function arquivarMesAtual() {
 
   if (existente) {
     abrirModalConfirmar(
-      `Já existe um arquivamento para ${nomeMes}. Deseja substituir pelos dados atuais?`,
+      `Já existe um arquivamento para ${nomeMes}. Deseja atualizar o registro desse mês no histórico?`,
       () => salvarSnapshotHistorico(true),
-      'Substituir'
+      'Atualizar'
     );
     return;
   }
 
-  salvarSnapshotHistorico(false);
+  abrirModalConfirmar(
+    `Arquivar ${nomeMes} e preparar o próximo mês? Entradas e contas avulsas serão limpas, enquanto contas fixas e vendas parceladas ativas avançam automaticamente.`,
+    () => salvarSnapshotHistorico(false),
+    'Arquivar e avançar'
+  );
+}
+
+function prepararProximoCicloMensal() {
+  const mesAnterior = estado.mesReferencia;
+  const proximoMes = somarMesesReferencia(mesAnterior, 1);
+
+  estado.entradas = [];
+
+  const novasDespesas = [];
+  estado.despesas.forEach(d => {
+    const rec = d.recorrencia || 'unica';
+    if (rec === 'fixa_continua') {
+      novasDespesas.push({
+        ...d,
+        status: 'Pendente',
+        dataPagamento: '',
+        vencimento: d.vencimento ? avancarDataUmMes(d.vencimento) : ''
+      });
+    } else if (rec === 'fixa_prazo') {
+      const atual = Number(d.mesAtual) || 1;
+      const total = Number(d.totalMeses) || 1;
+      if (atual < total) {
+        novasDespesas.push({
+          ...d,
+          mesAtual: atual + 1,
+          status: 'Pendente',
+          dataPagamento: '',
+          vencimento: d.vencimento ? avancarDataUmMes(d.vencimento) : ''
+        });
+      }
+    }
+  });
+  estado.despesas = novasDespesas;
+
+  const novasVendas = [];
+  const mesArquivado = estado.mesReferencia || new Date().toISOString().slice(0, 7);
+  (estado.vendas || []).forEach(v => {
+    const atual = Number(v.parcelaAtual) || 1;
+    const total = Number(v.totalParcelas) || 1;
+    const recebimentos = Array.isArray(v.recebimentos) ? v.recebimentos : [];
+    const parcelasRecebidasNoMes = recebimentos.filter(r => (r.data || '').slice(0, 7) === mesArquivado).length;
+    const proximaParcela = atual + parcelasRecebidasNoMes;
+    if (v.tipo === 'vista' ? recebimentos.reduce((s, r) => s + (Number(r.valor) || 0), 0) < Number(v.valorParcela || 0) : proximaParcela <= total) {
+      novasVendas.push({ ...v, parcelaAtual: proximaParcela });
+    }
+  });
+  estado.vendas = novasVendas;
+
+  if (proximoMes) {
+    estado.mesReferencia = proximoMes;
+    const inputMes = document.getElementById('inputMesReferencia');
+    if (inputMes) inputMes.value = proximoMes;
+    atualizarDisplayMesReferencia();
+  }
 }
 
 function salvarSnapshotHistorico(substituir) {
   const snapshot = criarSnapshotMes();
+  const nomeMesArquivado = formatarMesReferencia(snapshot.mes);
+
   if (substituir) {
     estado.historico = estado.historico.filter(h => h.mes !== snapshot.mes);
+    estado.historico.push(snapshot);
+    registrarAtividade('valor', `Mês ${nomeMesArquivado} atualizado no histórico`, snapshot.saldoRestante);
+    salvarDados();
+    renderizarHistorico();
+    renderizarAtividades();
+    mostrarToast(`${nomeMesArquivado} atualizado no histórico.`, 'success');
+    return;
   }
+
   estado.historico.push(snapshot);
-  registrarAtividade('valor', `Mês ${formatarMesReferencia(snapshot.mes)} arquivado`, snapshot.saldoRestante);
+  registrarAtividade('valor', `Mês ${nomeMesArquivado} arquivado`, snapshot.saldoRestante);
+
+  prepararProximoCicloMensal();
+
   salvarDados();
+  renderizarDespesas();
+  renderizarEntradas();
+  if (typeof renderizarVendas === 'function') renderizarVendas();
+  calcularResumo();
   renderizarHistorico();
   renderizarAtividades();
+  atualizarDashboard();
+
+  const novoMesTexto = estado.mesReferencia ? ` Agora em ${formatarMesReferencia(estado.mesReferencia)}.` : '';
   mostrarToast(
-    substituir
-      ? `${formatarMesReferencia(snapshot.mes)} atualizado no histórico.`
-      : `${formatarMesReferencia(snapshot.mes)} arquivado com sucesso!`,
+    `${nomeMesArquivado} arquivado!${novoMesTexto} (${estado.despesas.length} conta(s) fixa(s) e ${estado.vendas.length} venda(s) mantida(s))`,
     'success'
   );
 }
@@ -283,6 +369,8 @@ function renderizarHistorico() {
   }
 
   obterHistoricoOrdenado().forEach(item => {
+    const qtdVendas = Number(item.qtdVendas) || 0;
+    const vendasTexto = qtdVendas > 0 ? ` · ${qtdVendas} venda${qtdVendas !== 1 ? 's' : ''}` : '';
     const card = document.createElement('article');
     card.className = 'historico-card';
     card.innerHTML = `
@@ -290,7 +378,7 @@ function renderizarHistorico() {
         <div>
           <div class="historico-card-titulo">${escaparHTML(formatarMesReferencia(item.mes))}</div>
           <div class="historico-card-sub">
-            ${item.qtdDespesas} despesa${item.qtdDespesas !== 1 ? 's' : ''} · ${item.qtdEntradas} entrada${item.qtdEntradas !== 1 ? 's' : ''} extra${item.qtdEntradas !== 1 ? 's' : ''}
+            ${item.qtdDespesas} despesa${item.qtdDespesas !== 1 ? 's' : ''} · ${item.qtdEntradas} entrada${item.qtdEntradas !== 1 ? 's' : ''}${vendasTexto}
           </div>
         </div>
         <button class="btn-icon delete" data-action="delete-historico" data-id="${escaparHTML(item.id)}" title="Remover do histórico" aria-label="Remover ${escaparHTML(formatarMesReferencia(item.mes))}">

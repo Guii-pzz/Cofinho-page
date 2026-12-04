@@ -8,6 +8,7 @@
    ========================================================= */
 function aplicarTema(primaria, primaryMid, primaryDark, primaryLight, bg, bgAccent, cardBg, cardSolid) {
   const r = document.documentElement.style;
+
   if (primaria)     r.setProperty('--primary',       primaria);
   if (primaryMid)   r.setProperty('--primary-mid',   primaryMid);
   if (primaryDark)  r.setProperty('--primary-dark',  primaryDark);
@@ -33,6 +34,12 @@ function salvarTema(tipo, dados) {
 
 function carregarTema() {
   const tema = JSON.parse(localStorage.getItem('cofrinho_tema') || '{}');
+  if (!localStorage.getItem('cofrinho_premium_theme_v1')) {
+    localStorage.setItem('cofrinho_tema_anterior_premium', JSON.stringify(tema));
+    for (const key of ['primary','primaryMid','primaryDark','primaryLight','bg','bgAccent','cardBg','cardSolid']) delete tema[key];
+    localStorage.setItem('cofrinho_tema', JSON.stringify(tema));
+    localStorage.setItem('cofrinho_premium_theme_v1', '1');
+  }
   if (Object.keys(tema).length === 0) return;
 
   // Migração: versões antigas guardavam um "Fundo escuro" como opção de cor

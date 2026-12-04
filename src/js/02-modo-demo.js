@@ -28,6 +28,7 @@ function sairDoModoDemo() {
         mesReferencia: parsed.mesReferencia || '',
         despesas: Array.isArray(parsed.despesas) ? parsed.despesas : [],
         entradas: Array.isArray(parsed.entradas) ? parsed.entradas : [],
+        vendas: Array.isArray(parsed.vendas) ? parsed.vendas : [],
         percentualInvestimento: Number(parsed.percentualInvestimento) || 0,
         historico: Array.isArray(parsed.historico) ? parsed.historico.map(normalizarItemHistorico).filter(Boolean) : [],
         valorInvestidoAtual: Number(parsed.valorInvestidoAtual) || 0,
@@ -41,7 +42,7 @@ function sairDoModoDemo() {
     }
   } else {
     estado = {
-      salario: 0, mesReferencia: '', despesas: [], entradas: [], percentualInvestimento: 0, historico: [],
+      salario: 0, mesReferencia: '', despesas: [], entradas: [], vendas: [], percentualInvestimento: 0, historico: [],
       valorInvestidoAtual: 0, taxaRentabilidade: 0.8, periodoProjecao: 12, metas: [], atividades: []
     };
   }
@@ -57,6 +58,7 @@ function sairDoModoDemo() {
   atualizarDisplayMesReferencia();
   renderizarDespesas();
   renderizarEntradas();
+  if (typeof renderizarVendas === 'function') renderizarVendas();
   calcularResumo();
   renderizarHistorico();
   renderizarMetas();
@@ -76,7 +78,7 @@ function abrirModalLimpar() {
 
 function limparTodosDados() {
   estado = {
-    salario: 0, mesReferencia: '', despesas: [], entradas: [], percentualInvestimento: 0, historico: [],
+    salario: 0, mesReferencia: '', despesas: [], entradas: [], vendas: [], percentualInvestimento: 0, historico: [],
     valorInvestidoAtual: 0, taxaRentabilidade: 0.8, periodoProjecao: 12, metas: [], atividades: []
   };
   localStorage.removeItem('meuDinheiro_estado');
@@ -90,10 +92,12 @@ function limparTodosDados() {
   document.getElementById('inputPeriodoProjecao').value = 12;
   limparFormularioDespesa();
   limparFormularioEntrada();
+  if (typeof limparFormularioVenda === 'function') limparFormularioVenda();
   limparFormularioMeta();
   atualizarDisplayMesReferencia();
   renderizarDespesas();
   renderizarEntradas();
+  if (typeof renderizarVendas === 'function') renderizarVendas();
   calcularResumo();
   renderizarHistorico();
   renderizarMetas();

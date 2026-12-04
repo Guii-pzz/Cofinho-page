@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, viewport-fit=cover">
 <title>Cofrinho | Simulador Financeiro Pessoal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,6 +25,14 @@
 <link rel="stylesheet" href="src/css/12-tour.css">
 <link rel="stylesheet" href="src/css/13-responsive.css">
 <link rel="stylesheet" href="src/css/14-dark-mode.css">
+<link rel="stylesheet" href="src/css/15-rebrand.css">
+<link rel="stylesheet" href="src/css/16-liquid.css?v=2">
+<link rel="stylesheet" href="src/css/17-premium.css?v=1">
+<link rel="stylesheet" href="src/css/18-pro.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#105e50">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="brand.svg" type="image/svg+xml">
 </head>
 <body>
 <script>
@@ -44,13 +52,14 @@
 
   <header class="top">
     <div class="brand">
-      <div class="logo"><i class="fa-solid fa-wallet"></i></div>
+      <div class="logo"><img src="brand.svg" alt="" width="42" height="42"></div>
       <div>
         <h1>Cofrinho</h1>
-        <p>Simulador financeiro pessoal</p>
+        <span class="edition-label">Liquid Pro</span>
+        <p>Seu dinheiro, seus objetivos</p>
       </div>
     </div>
-    <div class="header-actions">
+    <div class="header-actions"><button type="button" class="btn btn-dark-toggle" id="privacyToggle" aria-label="Privacidade" aria-pressed="false"><i class="fa-solid fa-eye"></i></button>
       <div class="demo-badge hidden" id="demoBadge">
         <i class="fa-solid fa-flask"></i> Modo Demo
         <button type="button" onclick="sairDoModoDemo()" title="Sair do modo demo e restaurar seus dados">
@@ -64,40 +73,28 @@
       <button class="btn btn-ghost" onclick="abrirTour()" title="Ver tour de boas-vindas">
         <i class="fa-solid fa-circle-question"></i> <span class="btn-text">Ajuda</span>
       </button>
-      <button class="btn btn-export" onclick="abrirModalExportar()" title="Baixar relatório em PDF">
-        <i class="fa-solid fa-file-pdf"></i> <span class="btn-text">Exportar PDF</span>
-      </button>
-      <button class="btn btn-ghost" onclick="carregarDadosDemo()" title="Carregar dados de exemplo" id="btnCarregarDemo">
-        <i class="fa-solid fa-wand-magic-sparkles"></i> <span class="btn-text">Demo</span>
-      </button>
-      <button class="btn btn-ghost" onclick="abrirModalLimpar()" title="Limpar todos os dados">
-        <i class="fa-solid fa-rotate-left"></i> <span class="btn-text">Reiniciar</span>
-      </button>
     </div>
   </header>
 
   <!-- NAVEGAÇÃO POR ABAS -->
   <nav class="tabnav" aria-label="Navegação principal">
     <button type="button" class="active" data-tab="dashboard" onclick="mudarAba('dashboard')">
-      <i class="fa-solid fa-chart-pie"></i><span class="tab-label">Dashboard</span>
+      <i class="fa-solid fa-house"></i><span class="tab-label">Início</span>
     </button>
     <button type="button" data-tab="financas" onclick="mudarAba('financas')">
       <i class="fa-solid fa-wallet"></i><span class="tab-label">Finanças</span>
     </button>
     <button type="button" data-tab="simulador" onclick="mudarAba('simulador')">
-      <i class="fa-solid fa-seedling"></i><span class="tab-label">Simulador</span>
-    </button>
-    <button type="button" data-tab="metas" onclick="mudarAba('metas')">
-      <i class="fa-solid fa-bullseye"></i><span class="tab-label">Metas</span>
+      <i class="fa-solid fa-bullseye"></i><span class="tab-label">Planejamento</span>
     </button>
     <button type="button" data-tab="historico" onclick="mudarAba('historico')">
       <i class="fa-solid fa-clock-rotate-left"></i><span class="tab-label">Histórico</span>
     </button>
     <button type="button" data-tab="ia" onclick="mudarAba('ia')">
-      <i class="fa-solid fa-robot"></i><span class="tab-label">IA</span>
+      <i class="fa-solid fa-wand-magic-sparkles"></i><span class="tab-label">IA</span>
     </button>
     <button type="button" data-tab="config" onclick="mudarAba('config')">
-      <i class="fa-solid fa-gear"></i><span class="tab-label">Config.</span>
+      <i class="fa-solid fa-gear"></i><span class="tab-label">Ajustes</span>
     </button>
   </nav>
 
@@ -106,6 +103,7 @@
        ========================================================= -->
   <div class="page active" id="page-dashboard">
 
+    <div class="dash-intro"><span class="section-kicker">VISÃO GERAL</span><h2>Seu patrimônio</h2><p>Acompanhe sua evolução financeira.</p></div>
     <section class="hero-grid">
       <div class="hero-card">
         <i class="fa-solid fa-sack-dollar h-icon"></i>
@@ -133,6 +131,7 @@
       </div>
     </section>
 
+    <div class="quick-actions"><button class="btn btn-primary" onclick="mudarAba('financas')"><i class="fa-solid fa-wallet"></i> Organizar finanças</button><button class="btn btn-ghost" onclick="abrirPlanejamento('metas')"><i class="fa-solid fa-bullseye"></i> Minhas metas</button></div>
     <div class="dash-grid">
       <div>
         <div class="chart-card">
@@ -156,7 +155,7 @@
         </div>
         <div class="chart-card">
           <h2><i class="fa-solid fa-list-check"></i> Resumo rápido</h2>
-          <div class="next-aporte-card">
+          <div class="next-aporte-card" hidden>
             <i class="fa-solid fa-calendar-day"></i>
             <div>
               <div class="lbl">Próximo aporte sugerido</div>
@@ -186,11 +185,8 @@
        PÁGINA: FINANÇAS
        ========================================================= -->
   <div class="page" id="page-financas">
-
-  <div class="health-banner neutral" id="healthBanner">
-    <i class="fa-solid fa-circle-info"></i>
-    <span id="healthBannerText">Informe seu salário e cadastre despesas para ver sua saúde financeira.</span>
-  </div>
+<div class="planning-switch" role="group" aria-label="Área de finanças"><button type="button" data-fin="geral" onclick="selecionarFinancas('geral')">Visão geral</button><button type="button" data-fin="entradas" onclick="selecionarFinancas('entradas')">Entradas e recebimentos</button></div>
+<div id="fin-geral">
 
   <div class="budget-bar-wrap" id="budgetBarWrap">
     <div class="budget-bar-header">
@@ -233,7 +229,7 @@
   <div class="main-grid">
 
     <!-- SALÁRIO -->
-    <div class="panel">
+    <div class="panel full-width">
       <h2><i class="fa-solid fa-coins"></i> Salário mensal</h2>
       <div class="field">
         <label for="inputMesReferencia">Mês de referência <span class="optional">(opcional)</span></label>
@@ -256,73 +252,6 @@
           </div>
         </div>
         <i class="fa-solid fa-circle-dollar-to-slot"></i>
-      </div>
-    </div>
-
-    <!-- OUTRAS ENTRADAS -->
-    <div class="panel">
-      <h2><i class="fa-solid fa-arrow-trend-up"></i> Outras entradas</h2>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.45;">
-        Registre dinheiro que entrou além do salário: freelance, bônus, vendas, presentes, etc.
-      </p>
-      <div class="field">
-        <label for="entradaNome">Descrição</label>
-        <input type="text" id="entradaNome" placeholder="Ex: Freelance, 13º, venda"
-               onkeydown="if(event.key==='Enter') adicionarEntrada()">
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label for="entradaValor">Valor</label>
-          <input type="number" id="entradaValor" placeholder="Ex: 800.00" min="0.01" step="0.01"
-                 onkeydown="if(event.key==='Enter') adicionarEntrada()">
-        </div>
-        <div class="field">
-          <label for="entradaData">Data <span class="optional">(opcional)</span></label>
-          <input type="date" id="entradaData">
-        </div>
-      </div>
-      <button class="btn btn-primary" onclick="adicionarEntrada()">
-        <i class="fa-solid fa-plus"></i> Adicionar entrada
-      </button>
-      <div class="entrada-display">
-        <div>
-          <div class="lbl">Total além do salário</div>
-          <div class="val" id="totalEntradasDisplay">R$ 0,00</div>
-        </div>
-        <i class="fa-solid fa-hand-holding-dollar"></i>
-      </div>
-      <div class="entradas-lista" id="listaEntradas"></div>
-      <div class="empty-state hidden" id="emptyEntradas" style="padding:20px 12px;">
-        <i class="fa-solid fa-inbox" style="font-size:28px;"></i>
-        <p>Nenhuma entrada extra ainda.</p>
-        <small>Cadastre valores que entraram além do salário.</small>
-      </div>
-    </div>
-
-    <!-- RESUMO FINANCEIRO -->
-    <div class="panel full-width">
-      <h2><i class="fa-solid fa-chart-pie"></i> Resumo financeiro</h2>
-      <div class="resumo-list">
-        <div class="resumo-item">
-          <span class="lbl">Salário</span>
-          <span class="val" id="resumoSalario">R$ 0,00</span>
-        </div>
-        <div class="resumo-item entrada">
-          <span class="lbl">Outras entradas</span>
-          <span class="val" id="resumoEntradas">R$ 0,00</span>
-        </div>
-        <div class="resumo-item renda-total">
-          <span class="lbl">Renda total</span>
-          <span class="val" id="resumoRendaTotal">R$ 0,00</span>
-        </div>
-        <div class="resumo-item">
-          <span class="lbl">Total de despesas</span>
-          <span class="val" id="resumoDespesas">R$ 0,00</span>
-        </div>
-        <div class="resumo-item saldo" id="resumoSaldoItem">
-          <span class="lbl">Saldo restante</span>
-          <span class="val" id="resumoSaldo">R$ 0,00</span>
-        </div>
       </div>
     </div>
 
@@ -358,6 +287,33 @@
             <option value="Pago">Pago</option>
           </select>
         </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="despesaRecorrencia">Fixar conta / Recorrência</label>
+          <select id="despesaRecorrencia" onchange="atualizarCamposRecorrenciaDespesa()">
+            <option value="unica">Avulsa (só este mês)</option>
+            <option value="fixa_continua">Fixa contínua (todo mês, sem prazo)</option>
+            <option value="fixa_prazo">Fixa por prazo (definir meses)</option>
+          </select>
+        </div>
+        <div class="field hidden" id="despesaPrazoWrap">
+          <div class="row-2" style="margin-bottom:0;">
+            <div>
+              <label for="despesaTotalMeses">Por quantos meses?</label>
+              <input type="number" id="despesaTotalMeses" placeholder="Ex: 6" min="2" max="120" step="1" value="6"
+                     oninput="atualizarPreviewRecorrenciaDespesa()">
+            </div>
+            <div>
+              <label for="despesaMesAtual">Mês atual</label>
+              <input type="number" id="despesaMesAtual" placeholder="1" min="1" max="120" step="1" value="1"
+                     oninput="atualizarPreviewRecorrenciaDespesa()">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="field hidden" id="despesaRecorrenciaHintWrap">
+        <span class="field-hint" id="despesaRecorrenciaHint" style="display:block;padding:8px 12px;border-radius:10px;background:var(--primary-light);color:var(--primary-dark);font-weight:600;"></span>
       </div>
       <div class="row-2">
         <div class="field">
@@ -414,13 +370,159 @@
       </div>
     </div>
 
+    <!-- RESUMO FINANCEIRO -->
+    <details class="panel full-width finance-breakdown">
+      <summary>Detalhamento financeiro</summary>
+      <p class="financas-intro">Considere na renda apenas valores que já caíram na sua conta. Valores pendentes ficam fora do saldo disponível.</p>
+      <div class="resumo-list">
+        <div class="resumo-item">
+          <span class="lbl">Salário</span>
+          <span class="val" id="resumoSalario">R$ 0,00</span>
+        </div>
+        <div class="resumo-item entrada">
+          <span class="lbl">Outras entradas (avulsas)</span>
+          <span class="val" id="resumoEntradas">R$ 0,00</span>
+        </div>
+        <div class="resumo-item entrada">
+          <span class="lbl">Vendas recebidas (mês)</span>
+          <span class="val" id="resumoVendas">R$ 0,00</span>
+        </div>
+        <div class="resumo-item renda-total">
+          <span class="lbl">Renda total</span>
+          <span class="val" id="resumoRendaTotal">R$ 0,00</span>
+        </div>
+        <div class="resumo-item">
+          <span class="lbl">Total de despesas</span>
+          <span class="val" id="resumoDespesas">R$ 0,00</span>
+        </div>
+        <div class="resumo-item saldo" id="resumoSaldoItem">
+          <span class="lbl">Saldo restante</span>
+          <span class="val" id="resumoSaldo">R$ 0,00</span>
+        </div>
+      </div>
+    </details>
+
   </div><!-- /main-grid -->
+</div><div id="fin-entradas" hidden>    <section class="recebimentos-group full-width" aria-label="Entradas e recebimentos">
+      <div class="section-heading"><span class="section-kicker">CONTROLE DE ENTRADAS</span><h2>Entradas e recebimentos</h2><p>Registre entradas, acompanhe vendas e confirme quando o dinheiro cair.</p></div>
+    <!-- OUTRAS ENTRADAS -->
+    <div class="panel">
+      <h2><i class="fa-solid fa-arrow-trend-up"></i> Outras entradas</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.45;">
+        Registre bônus, freelances, presentes e outros valores. Para itens vendidos, use Vendas logo abaixo.
+      </p>
+      <details class="form-retratil">
+        <summary><i class="fa-solid fa-plus"></i> Registrar outra entrada</summary>
+      <div class="field">
+        <label for="entradaNome">Descrição</label>
+        <input type="text" id="entradaNome" placeholder="Ex: Freelance, 13º, venda"
+               onkeydown="if(event.key==='Enter') adicionarEntrada()">
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="entradaValor">Valor</label>
+          <input type="number" id="entradaValor" placeholder="Ex: 800.00" min="0.01" step="0.01"
+                 onkeydown="if(event.key==='Enter') adicionarEntrada()">
+        </div>
+        <div class="field">
+          <label for="entradaData">Data <span class="optional">(opcional)</span></label>
+          <input type="date" id="entradaData">
+        </div>
+      </div>
+      <label class="check-recebimento"><input type="checkbox" id="entradaRecebida"> Já recebi esse valor</label>
+      <button class="btn btn-primary" onclick="adicionarEntrada()">
+        <i class="fa-solid fa-plus"></i> Salvar entrada
+      </button>
+      </details>
+      <div class="entrada-display">
+        <div>
+          <div class="lbl">Total avulso no mês</div>
+          <div class="val" id="totalEntradasDisplay">R$ 0,00</div>
+        </div>
+        <i class="fa-solid fa-hand-holding-dollar"></i>
+      </div>
+      <div class="entradas-lista" id="listaEntradas"></div>
+      <div class="empty-state hidden" id="emptyEntradas" style="padding:20px 12px;">
+        <i class="fa-solid fa-inbox" style="font-size:28px;"></i>
+        <p>Nenhuma entrada avulsa ainda.</p>
+        <small>Cadastre valores pontuais que entraram neste mês.</small>
+      </div>
+    </div>
+
+    <!-- VENDAS PARCELADAS -->
+    <div class="panel">
+      <h2><i class="fa-solid fa-tags"></i> Vendas</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.45;">
+        Registre vendas à vista ou parceladas. O valor só entra no seu saldo depois que você confirmar o recebimento.
+      </p>
+      <details class="form-retratil">
+        <summary><i class="fa-solid fa-plus"></i> Registrar uma venda</summary>
+      <div class="field">
+        <label for="vendaTipo">Como foi a venda?</label>
+        <select id="vendaTipo" onchange="atualizarTipoVenda()">
+          <option value="vista">À vista</option>
+          <option value="parcelada" selected>Parcelada</option>
+        </select>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="vendaNome">Item vendido</label>
+          <input type="text" id="vendaNome" placeholder="Ex: Celular, notebook, monitor"
+                 onkeydown="if(event.key==='Enter') adicionarVenda()">
+        </div>
+        <div class="field">
+          <label for="vendaValorParcela" id="vendaValorLabel">Valor de cada parcela (R$)</label>
+          <input type="number" id="vendaValorParcela" placeholder="Ex: 100.00" min="0.01" step="0.01"
+                 oninput="atualizarPreviewVenda()"
+                 onkeydown="if(event.key==='Enter') adicionarVenda()">
+        </div>
+      </div>
+      <div class="field" id="camposVendaParcelada">
+        <label for="vendaTotalParcelas">Quantidade de parcelas</label>
+        <input type="number" id="vendaTotalParcelas" placeholder="Ex: 10" min="1" max="120" step="1" value="1"
+               oninput="atualizarPreviewVenda()"
+               onkeydown="if(event.key==='Enter') adicionarVenda()">
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="vendaDataInicio">Data da venda <span class="optional">(opcional)</span></label>
+          <input type="date" id="vendaDataInicio">
+        </div>
+        <div class="field" style="display:flex;align-items:flex-end;">
+          <span class="field-hint" id="vendaPreviewTexto" style="margin:0;padding:10px 12px;border-radius:10px;background:var(--primary-light);color:var(--primary-dark);font-weight:600;width:100%;">
+            Informe o valor e a quantidade de parcelas para ver o impacto mensal.
+          </span>
+        </div>
+      </div>
+      <label class="check-recebimento"><input type="checkbox" id="vendaRecebida"> Já recebi o valor / primeira parcela</label>
+      <button class="btn btn-primary" onclick="adicionarVenda()">
+        <i class="fa-solid fa-plus"></i> Salvar venda
+      </button>
+      </details>
+      <div class="entrada-display">
+        <div>
+          <div class="lbl">Acréscimo mensal de vendas ativas</div>
+          <div class="val" id="totalVendasMesDisplay">R$ 0,00</div>
+        </div>
+        <i class="fa-solid fa-bag-shopping"></i>
+      </div>
+      <div class="entradas-lista" id="listaVendas"></div>
+      <div class="empty-state hidden" id="emptyVendas" style="padding:20px 12px;">
+        <i class="fa-solid fa-tags" style="font-size:28px;"></i><p>Nenhuma venda cadastrada.</p>
+      </div>
+    </div>
+
+    </section>
+
+</div>
   </div><!-- /page-financas -->
 
   <!-- =========================================================
        PÁGINA: SIMULADOR
        ========================================================= -->
   <div class="page" id="page-simulador">
+    <div class="planning-switch" role="group" aria-label="Área de planejamento"><button type="button" data-plan="metas" onclick="selecionarPlanejamento('metas')">Metas</button><button type="button" data-plan="simulacao" onclick="selecionarPlanejamento('simulacao')">Simulador</button></div>
+    <div id="plan-simulacao" hidden>
     <div class="panel full-width" id="painelValorInvestido">
       <h2><i class="fa-solid fa-piggy-bank"></i> Valor já investido</h2>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.45;">
@@ -497,14 +599,12 @@
         <canvas id="chartProjecao"></canvas>
       </div>
     </div>
-  </div>
-
-  <!-- =========================================================
-       PÁGINA: METAS
-       ========================================================= -->
-  <div class="page" id="page-metas">
+    </div>
+    <div id="plan-metas">
     <div class="panel full-width" id="painelNovaMeta">
-      <h2><i class="fa-solid fa-bullseye"></i> Nova meta financeira</h2>
+      <h2><i class="fa-solid fa-bullseye"></i> Metas financeiras</h2>
+      <p class="financas-intro">Defina objetivos e acompanhe o quanto falta para alcançar cada um.</p>
+      <details class="form-retratil" id="metaForm"><summary><i class="fa-solid fa-plus"></i> Nova meta</summary>
       <div class="row-2">
         <div class="field">
           <label for="metaNome">Nome da meta</label>
@@ -549,6 +649,7 @@
       <button class="btn btn-primary" onclick="adicionarMeta()">
         <i class="fa-solid fa-plus"></i> Criar meta
       </button>
+      </details>
     </div>
 
     <div class="panel full-width" style="background:transparent;box-shadow:none;border:none;backdrop-filter:none;padding:0;">
@@ -558,6 +659,8 @@
         <p>Nenhuma meta cadastrada ainda.</p>
         <small>Crie sua primeira meta acima e acompanhe o progresso por aqui.</small>
       </div>
+    </div>
+
     </div>
   </div>
 
@@ -571,7 +674,7 @@
         <h2><i class="fa-solid fa-clock-rotate-left"></i> Histórico financeiro</h2>
       </div>
       <div class="historico-toolbar">
-        <p class="hint">Arquive o mês atual para comparar depois. A visualização mensal ou anual não altera o mês em edição acima.</p>
+        <p class="hint">Ao arquivar, o fechamento vai para o histórico e o app prepara automaticamente o próximo mês (mantendo contas fixas e parcelas ativas).</p>
         <div class="historico-actions">
           <div class="view-toggle" role="group" aria-label="Tipo de visualização do histórico">
             <button type="button" id="btnVistaMensal" class="active" onclick="definirVistaHistorico('mensal')">Mensal</button>
@@ -611,9 +714,9 @@
   <div class="page" id="page-ia">
     <div class="panel full-width ia-panel">
       <div class="ia-header">
-        <div class="ia-logo-icon"><i class="fa-solid fa-robot"></i></div>
+        <div class="ia-logo-icon"><span class="intelligence-orb" aria-hidden="true"></span></div>
         <div>
-          <h2 style="margin-bottom:4px;"><i class="fa-solid fa-robot"></i> IA do Cofrinho</h2>
+          <h2 style="margin-bottom:4px;"><span class="intelligence-orb" aria-hidden="true"></span> Cofrinho Intelligence</h2><p class="intelligence-mode"></p>
           <p class="ia-subtitle">Assistente financeiro inteligente com acesso aos seus dados. Faça perguntas, simule cenários e tire dúvidas.</p>
         </div>
       </div>
@@ -621,13 +724,13 @@
       <div class="ia-no-key hidden" id="iaNoKey">
         <i class="fa-solid fa-key"></i>
         <strong>Chave de API não configurada</strong>
-        <span>Vá em <strong>Configurações</strong> e insira sua chave OpenAI para usar a IA do Cofrinho.</span>
+        <span>Vá em <strong>Configurações</strong> e insira a chave do provedor escolhido para usar a IA do Cofrinho.</span>
         <button class="btn btn-primary" style="width:auto;margin-top:6px;" onclick="mudarAba('config')"><i class="fa-solid fa-gear"></i> Ir para Configurações</button>
       </div>
 
       <div class="ia-chat-container" id="iaChatContainer">
         <div class="ia-welcome" id="iaWelcome">
-          <div class="ia-welcome-icon"><i class="fa-solid fa-robot"></i></div>
+          <div class="ia-welcome-icon"><span class="intelligence-orb" aria-hidden="true"></span></div>
           <div class="ia-welcome-title">Olá! Sou a IA do Cofrinho 👋</div>
           <div class="ia-welcome-text">Estou conectada aos seus dados financeiros. Experimente perguntar:</div>
           <div class="ia-suggestions">
@@ -694,19 +797,20 @@
     </div>
 
     <div class="panel full-width">
-      <h2><i class="fa-solid fa-robot"></i> IA do Cofrinho</h2>
+      <h2><span class="intelligence-orb" aria-hidden="true"></span> Cofrinho Intelligence</h2><p class="intelligence-mode"></p>
       <div class="config-list">
+        <div class="config-item"><div class="info"><div class="t">Ajuda e tutorial</div><div class="d">Conheça as principais funções do Cofrinho.</div></div><button class="btn btn-ghost" onclick="abrirTour()">Abrir tutorial</button></div>
         <div class="field">
           <label for="configProvedor">Provedor de IA</label>
           <select id="configProvedor" onchange="atualizarUIProvedor()">
-            <option value="groq">⚡ Groq — GRATUITO, ultra-rápido (Llama 3.3)</option>
-            <option value="gemini">🔵 Google Gemini — GRATUITO (requer projeto ativo)</option>
+            <option value="groq">⚡ Groq</option>
+            <option value="gemini">🔵 Google Gemini</option>
           </select>
         </div>
         <div class="config-item">
           <div class="info">
             <div class="t" id="iaKeyLabel">Chave da API Groq</div>
-            <div class="d" id="iaKeyDesc">100% gratuita! Obtenha em <a id="iaKeyLink" href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> — sem cartão de crédito.</div>
+            <div class="d" id="iaKeyDesc">Obtenha em <a id="iaKeyLink" href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> (limites e custos variam).</div>
           </div>
         </div>
         <div class="field">
@@ -715,7 +819,7 @@
           <span class="field-hint">🔒 Salva apenas no seu navegador. Não compartilhe este valor.</span>
         </div>
         <div class="field">
-          <label for="configModelo">Modelo</label>
+          <label for="configModelo">Modelo</label><button type="button" class="btn btn-ghost" onclick="carregarModelosIA()">Atualizar modelos disponíveis</button><p id="iaStatusConexao" role="status"></p>
           <select id="configModelo">
             <option value="llama-3.3-70b-versatile">(Recomendado) llama-3.3-70b — inteligente e gratuito</option>
             <option value="llama-3.1-8b-instant">llama-3.1-8b — ultra rápido</option>
@@ -723,7 +827,7 @@
           </select>
         </div>
         <div class="field" style="margin-bottom:0">
-          <button class="btn btn-primary" onclick="salvarConfigIA()"><i class="fa-solid fa-floppy-disk"></i> Salvar configurações da IA</button>
+          <button type="button" class="btn btn-ghost" onclick="desconectarIA()">Usar inteligência local</button><button type="button" class="btn btn-ghost" onclick="testarConexaoIA()">Testar conexão</button><button class="btn btn-primary" onclick="salvarConfigIA()"><i class="fa-solid fa-floppy-disk"></i> Salvar configurações da IA</button>
         </div>
       </div>
     </div>
@@ -745,7 +849,7 @@
             <div class="t">Carregar dados de exemplo</div>
             <div class="d">Preenche o app com dados fictícios para você explorar os recursos.</div>
           </div>
-          <button class="btn btn-ghost" onclick="carregarDadosDemo()">
+          <button class="btn btn-ghost" onclick="carregarDadosDemo()" id="btnCarregarDemo">
             <i class="fa-solid fa-wand-magic-sparkles"></i> Carregar demo
           </button>
         </div>
@@ -807,6 +911,27 @@
       </select>
     </div>
     <div class="field">
+      <label for="editRecorrencia">Fixar conta / Recorrência</label>
+      <select id="editRecorrencia" onchange="atualizarCamposRecorrenciaEdicao()">
+        <option value="unica">Avulsa (só este mês)</option>
+        <option value="fixa_continua">Fixa contínua (todo mês, sem prazo)</option>
+        <option value="fixa_prazo">Fixa por prazo (definir meses)</option>
+      </select>
+    </div>
+    <div class="row-2 hidden" id="editPrazoWrap">
+      <div class="field">
+        <label for="editTotalMeses">Total de meses</label>
+        <input type="number" id="editTotalMeses" min="2" max="120" step="1" value="6" oninput="atualizarPreviewRecorrenciaEdicao()">
+      </div>
+      <div class="field">
+        <label for="editMesAtual">Mês atual</label>
+        <input type="number" id="editMesAtual" min="1" max="120" step="1" value="1" oninput="atualizarPreviewRecorrenciaEdicao()">
+      </div>
+    </div>
+    <div class="field hidden" id="editRecorrenciaHintWrap">
+      <span class="field-hint" id="editRecorrenciaHint"></span>
+    </div>
+    <div class="field">
       <label for="editVencimento">Data de vencimento <span class="optional">(opcional)</span></label>
       <input type="date" id="editVencimento">
     </div>
@@ -824,6 +949,40 @@
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="fecharModalEdicao()">Cancelar</button>
       <button class="btn btn-primary" onclick="salvarEdicaoDespesa()">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE EDIÇÃO DE VENDA -->
+<div class="modal-overlay hidden" id="modalEditarVenda" role="dialog" aria-modal="true" aria-labelledby="modalEditarVendaTitulo">
+  <div class="modal-box">
+    <h3 id="modalEditarVendaTitulo"><i class="fa-solid fa-pen"></i> Editar venda</h3>
+    <input type="hidden" id="editVendaId">
+    <div class="field">
+      <label for="editVendaNome">Item vendido</label>
+      <input type="text" id="editVendaNome">
+    </div>
+    <div class="field">
+      <label for="editVendaValorParcela">Valor da parcela (R$)</label>
+      <input type="number" id="editVendaValorParcela" min="0.01" step="0.01">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label for="editVendaTotalParcelas">Total de parcelas</label>
+        <input type="number" id="editVendaTotalParcelas" min="1" max="120" step="1">
+      </div>
+      <div class="field">
+        <label for="editVendaParcelaAtual">Parcela atual</label>
+        <input type="number" id="editVendaParcelaAtual" min="1" max="120" step="1">
+      </div>
+    </div>
+    <div class="field">
+      <label for="editVendaDataInicio">Data da venda <span class="optional">(opcional)</span></label>
+      <input type="date" id="editVendaDataInicio">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="fecharModalEdicaoVenda()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarEdicaoVenda()">Salvar alterações</button>
     </div>
   </div>
 </div>
@@ -958,9 +1117,9 @@
 <div class="modal-overlay tour-overlay hidden" id="modalTour" role="dialog" aria-modal="true" aria-labelledby="tourTitulo">
   <div class="modal-box tour-box">
     <button type="button" class="tour-skip" onclick="fecharTour()">Pular <i class="fa-solid fa-xmark"></i></button>
-    <span class="tour-page-pill" id="tourPagePill"><i class="fa-solid fa-location-dot"></i> <span id="tourPageNome">Dashboard</span></span>
+    <span class="tour-page-pill" id="tourPagePill"><i class="fa-solid fa-location-dot"></i> <span id="tourPageNome">Início</span></span>
     <div class="tour-icon" id="tourIcone"><i class="fa-solid fa-wallet"></i></div>
-    <h3 id="tourTitulo">Bem-vindo ao Meu Dinheiro</h3>
+    <h3 id="tourTitulo">Bem-vindo ao Cofrinho</h3>
     <p id="tourTexto"></p>
     <div class="tour-dots" id="tourDots"></div>
     <div class="modal-actions tour-actions">
@@ -972,15 +1131,15 @@
 
 <!-- IA FLUTUANTE — SUPORTE RÁPIDO EM QUALQUER TELA -->
 <button type="button" class="ia-fab" id="iaFloatBtn" onclick="abrirIAFlutuante()" title="Falar com a IA do Cofrinho">
-  <i class="fa-solid fa-robot"></i>
+  <span class="intelligence-orb" aria-hidden="true"></span>
 </button>
 
 <div class="ia-float-panel hidden" id="iaFloatPanel" role="dialog" aria-modal="true" aria-labelledby="iaFloatTitulo">
   <div class="ia-float-header">
     <div class="ia-float-header-info">
-      <div class="ia-float-header-icon"><i class="fa-solid fa-robot"></i></div>
+      <div class="ia-float-header-icon"><span class="intelligence-orb" aria-hidden="true"></span></div>
       <div>
-        <div class="ia-float-title" id="iaFloatTitulo">IA do Cofrinho</div>
+        <div class="ia-float-title" id="iaFloatTitulo">Cofrinho Intelligence</div>
         <div class="ia-float-subtitle">Suporte rápido</div>
       </div>
     </div>
@@ -998,7 +1157,7 @@
 
   <div class="ia-chat-container ia-float-chat" id="iaFloatChatContainer">
     <div class="ia-welcome" id="iaFloatWelcome">
-      <div class="ia-welcome-icon"><i class="fa-solid fa-robot"></i></div>
+      <div class="ia-welcome-icon"><span class="intelligence-orb" aria-hidden="true"></span></div>
       <div class="ia-welcome-title">Olá! Sou a IA do Cofrinho 👋</div>
       <div class="ia-welcome-text">Posso responder perguntas e também atualizar seus dados. Experimente:</div>
       <div class="ia-suggestions">
@@ -1034,5 +1193,6 @@
 <script src="src/js/13-tema.js"></script>
 <script src="src/js/14-main-init.js"></script>
 
+<script src="src/js/15-liquid-pro.js"></script>
 </body>
 </html>
