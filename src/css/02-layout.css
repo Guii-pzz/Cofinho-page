@@ -128,7 +128,7 @@
   color: #fff;
   box-shadow: 0 6px 16px rgba(15,118,110,0.28);
 }
-.page{ display: none; animation: fadeUp .35s ease both; }
+.page{ display: none; }
 .page.active{ display: block; }
 
 
@@ -195,3 +195,20 @@
   .app-footer-sep{ display: none; }
 }
 
+
+/* A navegação permanece fixa enquanto as páginas deslizam lado a lado. */
+.page-stack {
+  position: relative;
+  min-width: 0;
+}
+
+.page-stack-moving {
+  overflow: clip;
+}
+
+.page-stack > .page-leaving {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}

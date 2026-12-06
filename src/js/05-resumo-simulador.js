@@ -117,6 +117,10 @@ function calcularResumo() {
   const totalEntradas = obterTotalEntradas();
   const totalVendas = obterTotalVendasMes();
   const totalExtrasMaisVendas = totalEntradas + totalVendas;
+  const totalAReceber = obterTotalAReceber();
+  document.getElementById('resumoRecebido').textContent = formatarMoeda(totalExtrasMaisVendas);
+  document.getElementById('resumoAReceber').textContent = formatarMoeda(totalAReceber);
+  filtrarRecebimentosPendentes(document.getElementById('filtrarRecebimentos').checked, totalAReceber);
   const rendaTotal = obterRendaTotal();
   const saldoRestante = rendaTotal - totalDespesas;
   const qtdDespesas = estado.despesas.length;

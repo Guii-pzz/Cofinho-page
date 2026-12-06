@@ -18,6 +18,7 @@
 .config-item.danger .t{ color: var(--danger); }
 
 
+/* =========================================================
    PERSONALIZAÇÃO DE CORES
    ========================================================= */
 .config-color-section{
@@ -58,4 +59,27 @@
   .color-chip-bg{ width: 46px; height: 34px; }
 }
 
-/* =========================================================
+/* Mantém o formulário de aparência utilizável por toque e teclado. */
+.config-color-group + .config-color-group {
+  margin-top: 16px;
+}
+
+.color-chip,
+.color-chip-bg {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.color-chip[aria-pressed="true"],
+.color-chip-bg[aria-pressed="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.color-chip:focus-visible,
+.color-chip-bg:focus-visible {
+  outline: 3px solid var(--text-main);
+  outline-offset: 3px;
+}
+
+#desfazerBackupCofrinho[hidden] { display: none; }

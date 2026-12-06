@@ -273,7 +273,7 @@ function calcularPrevisaoConclusao(meta) {
 }
 
 function obterIconeCategoria(icone) {
-  return icone || 'fa-piggy-bank';
+  return typeof icone === 'string' && /^fa-[a-z0-9-]+$/i.test(icone) ? icone : 'fa-piggy-bank';
 }
 
 function renderizarMetas() {

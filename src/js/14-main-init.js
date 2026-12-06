@@ -8,6 +8,7 @@
    ========================================================= */
 window.addEventListener('DOMContentLoaded', () => {
   carregarDados();
+  atualizarBackupCofrinho();
   inicializarMascarasMonetarias();
 
   if (!localStorage.getItem('meuDinheiro_tourVisto')) {

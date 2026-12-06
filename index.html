@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Cofrinho | Simulador Financeiro Pessoal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,6 +101,7 @@
   <!-- =========================================================
        PÁGINA: DASHBOARD
        ========================================================= -->
+  <main class="page-stack">
   <div class="page active" id="page-dashboard">
 
     <div class="dash-intro"><span class="section-kicker">VISÃO GERAL</span><h2>Seu patrimônio</h2><p>Acompanhe sua evolução financeira.</p></div>
@@ -225,6 +226,18 @@
       <div class="sub" id="cardDisponivelSub">Livre para gastar</div>
     </div>
   </section>
+
+    <section class="panel full-width recebimentos-resumo" aria-label="Resumo de recebimentos">
+      <div>
+        <span>Recebido no mês</span>
+        <strong class="val" id="resumoRecebido">R$ 0,00</strong>
+      </div>
+      <button type="button" class="btn btn-ghost recebimentos-atalho" aria-controls="fin-entradas" onclick="abrirRecebimentosPendentes()">
+        <span>A receber <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        <strong class="val" id="resumoAReceber">R$ 0,00</strong>
+      </button>
+      <p>Entradas avulsas e vendas. A receber inclui parcelas futuras.</p>
+    </section>
 
   <div class="main-grid">
 
@@ -405,6 +418,10 @@
   </div><!-- /main-grid -->
 </div><div id="fin-entradas" hidden>    <section class="recebimentos-group full-width" aria-label="Entradas e recebimentos">
       <div class="section-heading"><span class="section-kicker">CONTROLE DE ENTRADAS</span><h2>Entradas e recebimentos</h2><p>Registre entradas, acompanhe vendas e confirme quando o dinheiro cair.</p></div>
+    <div class="recebimentos-filtro">
+      <label><input id="filtrarRecebimentos" type="checkbox" onchange="filtrarRecebimentosPendentes(this.checked)"> Mostrar apenas pendentes</label>
+      <p id="semRecebimentosPendentes" role="status" hidden>Nenhum recebimento pendente.</p>
+    </div>
     <!-- OUTRAS ENTRADAS -->
     <div class="panel">
       <h2><i class="fa-solid fa-arrow-trend-up"></i> Outras entradas</h2>
@@ -732,20 +749,36 @@
         <div class="ia-welcome" id="iaWelcome">
           <div class="ia-welcome-icon"><span class="intelligence-orb" aria-hidden="true"></span></div>
           <div class="ia-welcome-title">Olá! Sou a IA do Cofrinho 👋</div>
-          <div class="ia-welcome-text">Estou conectada aos seus dados financeiros. Experimente perguntar:</div>
+          <div class="ia-welcome-text">Escolha uma sugestão ou escreva sua pergunta.</div>
           <div class="ia-suggestions">
-            <button class="ia-suggestion" onclick="usarSugestao('Em quanto tempo alcanço minha meta principal com o aporte mensal atual?')">⏱️ Em quanto tempo alcanço minha meta?</button>
+            <button class="ia-suggestion" onclick="usarSugestao('Qual é o progresso das minhas metas?')">🎯 Progresso das minhas metas</button>
             <button class="ia-suggestion" onclick="usarSugestao('Analise minha saúde financeira com base nos meus dados atuais.')">💊 Analise minha saúde financeira</button>
-            <button class="ia-suggestion" onclick="usarSugestao('Se eu economizar mais R$ 200 por mês, como isso impacta meu patrimônio em 2 anos?')">📈 Impacto de economizar R$ 200/mês</button>
+            <button type="button" class="ia-suggestion ia-provider-suggestion" onclick="usarSugestao('Como meu orçamento mudaria se eu economizasse R$ 200 a mais por mês?', 'tab')" hidden>Simular economia de R$ 200/mês</button>
+            <button class="ia-suggestion" onclick="usarSugestao('Quais recebimentos estão pendentes?')">📋 Recebimentos pendentes</button>
             <button class="ia-suggestion" onclick="usarSugestao('Quais despesas eu deveria cortar para melhorar meu saldo?')">✂️ O que posso cortar nas despesas?</button>
           </div>
         </div>
         <div class="ia-messages" id="iaMessages"></div>
       </div>
 
+      <div class="ia-chat-tools">
+        <button type="button" class="ia-suggestion" onclick="novaConversaIA()">Nova conversa</button>
+        <button type="button" class="ia-suggestion ia-stop" onclick="interromperRespostaIA()" hidden>Interromper</button>
+        <button type="button" class="ia-suggestion" title="PDF, imagens, CSV, OFX e JSON" onclick="document.getElementById('iaArquivoTab').click()">Anexar arquivo</button>
+        <input id="iaArquivoTab" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.json,.csv,.ofx" onchange="anexarArquivoIA(this)" hidden>
+      </div>
+      <details class="ia-anexo" hidden>
+        <summary class="ia-anexo-titulo"></summary>
+        <textarea readonly class="ia-anexo-texto ia-input" rows="4" aria-label="Texto identificado no arquivo"></textarea>
+        <p class="ia-anexo-ajuda">Confira o texto. Você pode revisar os lançamentos e totais que o leitor reconhecer.</p>
+        <button type="button" class="ia-suggestion ia-anexo-revisar" onclick="revisarLancamentosAnexoIA()" hidden>Revisar lançamentos</button>
+        <button type="button" class="ia-suggestion" onclick="limparAnexoIA()">Remover prévia</button>
+      </details>
+      <p class="ia-chat-status" role="status"></p>
+      <button type="button" class="ia-suggestion ia-retry" onclick="tentarNovamenteIA('tab')" hidden>Tentar novamente</button>
       <div class="ia-input-row" id="iaInputRow">
-        <textarea id="iaInput" class="ia-input" placeholder="Faça uma pergunta financeira... (Enter para enviar)" rows="1"
-          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviarMensagemIA();}"></textarea>
+        <textarea id="iaInput" class="ia-input" oninput="sincronizarRascunhoIA(this.value, 'tab')" aria-label="Mensagem ao Cofrinho Intelligence" placeholder="Digite sua mensagem" rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();enviarMensagemIA();}"></textarea>
         <button class="ia-send-btn" id="iaSendBtn" onclick="enviarMensagemIA()" title="Enviar">
           <i class="fa-solid fa-paper-plane"></i>
         </button>
@@ -770,27 +803,35 @@
           </button>
         </div>
       </div>
+      <div class="field">
+        <label for="configMovimentoNavegacao">Movimento da navegação</label>
+        <select id="configMovimentoNavegacao">
+          <option value="deslizar">Deslizar entre telas</option>
+          <option value="sistema">Seguir preferência do sistema</option>
+          <option value="sem-movimento">Sem animações de navegação</option>
+        </select>
+      </div>
       <div class="config-color-section">
         <div class="config-color-group">
           <div class="config-color-label"><i class="fa-solid fa-circle-half-stroke"></i> Cor primária</div>
-          <div class="color-chips" id="colorChipsPrimary">
-            <button class="color-chip active" data-primary="#0f766e" data-primary-mid="#14b8a6" data-primary-dark="#0d5c56" data-primary-light="#e6f7f5" style="background:#0f766e" title="Teal (padrão)"></button>
-            <button class="color-chip" data-primary="#7c3aed" data-primary-mid="#a78bfa" data-primary-dark="#5b21b6" data-primary-light="#ede9fe" style="background:#7c3aed" title="Roxo"></button>
-            <button class="color-chip" data-primary="#1d4ed8" data-primary-mid="#60a5fa" data-primary-dark="#1e40af" data-primary-light="#dbeafe" style="background:#1d4ed8" title="Azul"></button>
-            <button class="color-chip" data-primary="#be185d" data-primary-mid="#f472b6" data-primary-dark="#9d174d" data-primary-light="#fce7f3" style="background:#be185d" title="Rosa"></button>
-            <button class="color-chip" data-primary="#b45309" data-primary-mid="#fbbf24" data-primary-dark="#92400e" data-primary-light="#fffbeb" style="background:#b45309" title="Laranja"></button>
-            <button class="color-chip" data-primary="#047857" data-primary-mid="#34d399" data-primary-dark="#065f46" data-primary-light="#ecfdf5" style="background:#047857" title="Verde"></button>
-            <button class="color-chip" data-primary="#e11d48" data-primary-mid="#fb7185" data-primary-dark="#9f1239" data-primary-light="#fff1f2" style="background:#e11d48" title="Vermelho"></button>
-            <button class="color-chip" data-primary="#0369a1" data-primary-mid="#38bdf8" data-primary-dark="#075985" data-primary-light="#e0f2fe" style="background:#0369a1" title="Azul Ciano"></button>
+          <div class="color-chips" id="colorChipsPrimary" role="group" aria-label="Cor primária">
+            <button class="color-chip active" data-primary="#0f766e" data-primary-mid="#14b8a6" data-primary-dark="#0d5c56" data-primary-light="#e6f7f5" style="background:#0f766e" title="Verde-petróleo (padrão)" aria-label="Verde-petróleo (padrão)" type="button"></button>
+            <button class="color-chip" data-primary="#7c3aed" data-primary-mid="#a78bfa" data-primary-dark="#5b21b6" data-primary-light="#ede9fe" style="background:#7c3aed" title="Roxo" aria-label="Roxo" type="button"></button>
+            <button class="color-chip" data-primary="#1d4ed8" data-primary-mid="#60a5fa" data-primary-dark="#1e40af" data-primary-light="#dbeafe" style="background:#1d4ed8" title="Azul" aria-label="Azul" type="button"></button>
+            <button class="color-chip" data-primary="#be185d" data-primary-mid="#f472b6" data-primary-dark="#9d174d" data-primary-light="#fce7f3" style="background:#be185d" title="Rosa" aria-label="Rosa" type="button"></button>
+            <button class="color-chip" data-primary="#b45309" data-primary-mid="#fbbf24" data-primary-dark="#92400e" data-primary-light="#fffbeb" style="background:#b45309" title="Laranja" aria-label="Laranja" type="button"></button>
+            <button class="color-chip" data-primary="#047857" data-primary-mid="#34d399" data-primary-dark="#065f46" data-primary-light="#ecfdf5" style="background:#047857" title="Verde" aria-label="Verde" type="button"></button>
+            <button class="color-chip" data-primary="#e11d48" data-primary-mid="#fb7185" data-primary-dark="#9f1239" data-primary-light="#fff1f2" style="background:#e11d48" title="Vermelho" aria-label="Vermelho" type="button"></button>
+            <button class="color-chip" data-primary="#0369a1" data-primary-mid="#38bdf8" data-primary-dark="#075985" data-primary-light="#e0f2fe" style="background:#0369a1" title="Azul Ciano" aria-label="Azul Ciano" type="button"></button>
           </div>
         </div>
         <div class="config-color-group">
           <div class="config-color-label"><i class="fa-solid fa-fill-drip"></i> Fundo do app (modo claro)</div>
-          <div class="color-chips" id="colorChipsBg">
-            <button class="color-chip-bg active" data-bg="#f3f6f5" data-bg-accent="#e8efed" data-card-bg="rgba(255,255,255,0.88)" data-card-solid="#ffffff" style="background:linear-gradient(135deg,#f3f6f5,#e8efed)" title="Claro (padrão)"></button>
-            <button class="color-chip-bg" data-bg="#fdf8f0" data-bg-accent="#f5ede0" data-card-bg="rgba(255,252,245,0.92)" data-card-solid="#fffcf5" style="background:linear-gradient(135deg,#fdf8f0,#f5ede0)" title="Bege"></button>
-            <button class="color-chip-bg" data-bg="#f0f4ff" data-bg-accent="#e0e9ff" data-card-bg="rgba(240,244,255,0.92)" data-card-solid="#f8faff" style="background:linear-gradient(135deg,#f0f4ff,#e0e9ff)" title="Azul claro"></button>
-            <button class="color-chip-bg" data-bg="#f0fdf4" data-bg-accent="#dcfce7" data-card-bg="rgba(240,253,244,0.92)" data-card-solid="#f7fdf9" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7)" title="Verde claro"></button>
+          <div class="color-chips" id="colorChipsBg" role="group" aria-label="Fundo do app no modo claro">
+            <button class="color-chip-bg active" data-bg="#f3f6f5" data-bg-accent="#e8efed" data-card-bg="rgba(255,255,255,0.88)" data-card-solid="#ffffff" style="background:linear-gradient(135deg,#f3f6f5,#e8efed)" title="Claro (padrão)" aria-label="Claro (padrão)" type="button"></button>
+            <button class="color-chip-bg" data-bg="#fdf8f0" data-bg-accent="#f5ede0" data-card-bg="rgba(255,252,245,0.92)" data-card-solid="#fffcf5" style="background:linear-gradient(135deg,#fdf8f0,#f5ede0)" title="Bege" aria-label="Bege" type="button"></button>
+            <button class="color-chip-bg" data-bg="#f0f4ff" data-bg-accent="#e0e9ff" data-card-bg="rgba(240,244,255,0.92)" data-card-solid="#f8faff" style="background:linear-gradient(135deg,#f0f4ff,#e0e9ff)" title="Azul claro" aria-label="Azul claro" type="button"></button>
+            <button class="color-chip-bg" data-bg="#f0fdf4" data-bg-accent="#dcfce7" data-card-bg="rgba(240,253,244,0.92)" data-card-solid="#f7fdf9" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7)" title="Verde claro" aria-label="Verde claro" type="button"></button>
           </div>
         </div>
       </div>
@@ -803,7 +844,9 @@
         <div class="field">
           <label for="configProvedor">Provedor de IA</label>
           <select id="configProvedor" onchange="atualizarUIProvedor()">
-            <option value="groq">⚡ Groq</option>
+            <option value="openai">OpenAI GPT</option>
+            <option value="claude">Anthropic Claude</option>
+            <option value="groq">Groq</option>
             <option value="gemini">🔵 Google Gemini</option>
           </select>
         </div>
@@ -815,19 +858,15 @@
         </div>
         <div class="field">
           <label for="configApiKey" id="iaKeyFieldLabel">Chave Groq (gsk_...)</label>
-          <input type="password" id="configApiKey" placeholder="gsk_..." autocomplete="off">
-          <span class="field-hint">🔒 Salva apenas no seu navegador. Não compartilhe este valor.</span>
+          <input type="password" id="configApiKey" placeholder="Insira a chave do provedor" autocomplete="off">
+          <span class="field-hint" id="iaKeyPersistencia"></span>
         </div>
         <div class="field">
           <label for="configModelo">Modelo</label><button type="button" class="btn btn-ghost" onclick="carregarModelosIA()">Atualizar modelos disponíveis</button><p id="iaStatusConexao" role="status"></p>
-          <select id="configModelo">
-            <option value="llama-3.3-70b-versatile">(Recomendado) llama-3.3-70b — inteligente e gratuito</option>
-            <option value="llama-3.1-8b-instant">llama-3.1-8b — ultra rápido</option>
-            <option value="mixtral-8x7b-32768">mixtral-8x7b — alternativa gratuita</option>
-          </select>
+          <select id="configModelo"></select>
         </div>
         <div class="field" style="margin-bottom:0">
-          <button type="button" class="btn btn-ghost" onclick="desconectarIA()">Usar inteligência local</button><button type="button" class="btn btn-ghost" onclick="testarConexaoIA()">Testar conexão</button><button class="btn btn-primary" onclick="salvarConfigIA()"><i class="fa-solid fa-floppy-disk"></i> Salvar configurações da IA</button>
+          <button type="button" class="btn btn-ghost" onclick="desconectarIA()">Usar inteligência local</button><button type="button" class="btn btn-ghost" onclick="testarConexaoIA()">Testar conexão</button><button class="btn btn-primary" onclick="salvarConfigIA()"><i class="fa-solid fa-floppy-disk"></i> Conectar provedor</button>
         </div>
       </div>
     </div>
@@ -835,6 +874,17 @@
     <div class="panel full-width">
       <h2><i class="fa-solid fa-gear"></i> Dados e ações</h2>
       <div class="config-list">
+        <div class="config-item">
+          <div class="info">
+            <div class="t">Backup completo</div>
+            <div class="d">Salve os dados financeiros e o histórico em JSON para restaurar em outro computador.</div>
+            <p class="field-hint" id="situacaoBackupCofrinho" role="status"></p>
+          </div>
+          <button type="button" class="btn btn-ghost" onclick="baixarBackupCofrinho()">Baixar backup</button>
+          <button type="button" class="btn btn-ghost" onclick="document.getElementById('arquivoBackupCofrinho').click()">Restaurar backup</button>
+          <button type="button" class="btn btn-ghost" id="desfazerBackupCofrinho" onclick="desfazerRestauracaoCofrinho()" hidden>Desfazer restauração</button>
+          <input id="arquivoBackupCofrinho" type="file" accept=".json,application/json" onchange="restaurarBackupCofrinho(this)" hidden>
+        </div>
         <div class="config-item" id="configExportarItem">
           <div class="info">
             <div class="t">Exportar relatório em PDF</div>
@@ -856,7 +906,7 @@
         <div class="config-item danger">
           <div class="info">
             <div class="t">Reiniciar todos os dados</div>
-            <div class="d">Apaga salário, entradas, despesas, metas, histórico e configurações.</div>
+            <div class="d">Apaga dados financeiros, histórico e a cópia local de desfazer restauração.</div>
           </div>
           <button class="btn btn-ghost" onclick="abrirModalLimpar()">
             <i class="fa-solid fa-rotate-left"></i> Reiniciar
@@ -876,6 +926,8 @@
   </div>
 
   <!-- RODAPÉ / MARCA D'ÁGUA -->
+  </main>
+
   <footer class="app-footer">
     <span>Desenvolvido por <strong>Guilherme da Paz</strong></span>
     <span class="app-footer-sep">•</span>
@@ -1140,7 +1192,7 @@
       <div class="ia-float-header-icon"><span class="intelligence-orb" aria-hidden="true"></span></div>
       <div>
         <div class="ia-float-title" id="iaFloatTitulo">Cofrinho Intelligence</div>
-        <div class="ia-float-subtitle">Suporte rápido</div>
+        <div class="ia-float-subtitle intelligence-mode"></div>
       </div>
     </div>
     <button type="button" class="ia-float-close" onclick="fecharIAFlutuante()" title="Fechar">
@@ -1159,19 +1211,35 @@
     <div class="ia-welcome" id="iaFloatWelcome">
       <div class="ia-welcome-icon"><span class="intelligence-orb" aria-hidden="true"></span></div>
       <div class="ia-welcome-title">Olá! Sou a IA do Cofrinho 👋</div>
-      <div class="ia-welcome-text">Posso responder perguntas e também atualizar seus dados. Experimente:</div>
+      <div class="ia-welcome-text">Experimente uma consulta sobre seu orçamento:</div>
       <div class="ia-suggestions">
-        <button class="ia-suggestion" onclick="usarSugestao('Coloque mais 150 reais na minha meta Carro.', 'float')">🚗 Aportar na meta Carro</button>
-        <button class="ia-suggestion" onclick="usarSugestao('Em quanto tempo alcanço minha meta principal com o aporte mensal atual?', 'float')">⏱️ Quando alcanço minha meta?</button>
+        <button class="ia-suggestion" onclick="usarSugestao('Quais recebimentos estão pendentes?', 'float')">📋 Recebimentos pendentes</button>
+        <button class="ia-suggestion" onclick="usarSugestao('Qual é o progresso das minhas metas?', 'float')">🎯 Progresso das minhas metas</button>
         <button class="ia-suggestion" onclick="usarSugestao('Analise minha saúde financeira com base nos meus dados atuais.', 'float')">💊 Analise minha saúde financeira</button>
+            <button type="button" class="ia-suggestion ia-provider-suggestion" onclick="usarSugestao('Como meu orçamento mudaria se eu economizasse R$ 200 a mais por mês?', 'float')" hidden>Simular economia de R$ 200/mês</button>
       </div>
     </div>
     <div class="ia-messages" id="iaFloatMessages"></div>
   </div>
 
-  <div class="ia-input-row" id="iaFloatInputRow">
-    <textarea id="iaFloatInput" class="ia-input" placeholder="Fale com a IA... (Enter para enviar)" rows="1"
-      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviarMensagemIA('float');}"></textarea>
+  <div class="ia-chat-tools">
+    <button type="button" class="ia-suggestion" onclick="novaConversaIA()">Nova conversa</button>
+    <button type="button" class="ia-suggestion ia-stop" onclick="interromperRespostaIA()" hidden>Interromper</button>
+        <button type="button" class="ia-suggestion" title="PDF, imagens, CSV, OFX e JSON" onclick="document.getElementById('iaArquivoFloat').click()">Anexar arquivo</button>
+        <input id="iaArquivoFloat" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.json,.csv,.ofx" onchange="anexarArquivoIA(this)" hidden>
+  </div>
+  <details class="ia-anexo" hidden>
+        <summary class="ia-anexo-titulo"></summary>
+        <textarea readonly class="ia-anexo-texto ia-input" rows="4" aria-label="Texto identificado no arquivo"></textarea>
+        <p class="ia-anexo-ajuda">Confira o texto. Você pode revisar os lançamentos e totais que o leitor reconhecer.</p>
+        <button type="button" class="ia-suggestion ia-anexo-revisar" onclick="revisarLancamentosAnexoIA()" hidden>Revisar lançamentos</button>
+        <button type="button" class="ia-suggestion" onclick="limparAnexoIA()">Remover prévia</button>
+      </details>
+      <p class="ia-chat-status" role="status"></p>
+  <button type="button" class="ia-suggestion ia-retry" onclick="tentarNovamenteIA('float')" hidden>Tentar novamente</button>
+      <div class="ia-input-row" id="iaFloatInputRow">
+    <textarea id="iaFloatInput" class="ia-input" oninput="sincronizarRascunhoIA(this.value, 'float')" aria-label="Mensagem ao Cofrinho Intelligence" placeholder="Digite sua mensagem" rows="1"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();enviarMensagemIA('float');}"></textarea>
     <button class="ia-send-btn" id="iaFloatSendBtn" onclick="enviarMensagemIA('float')" title="Enviar">
       <i class="fa-solid fa-paper-plane"></i>
     </button>

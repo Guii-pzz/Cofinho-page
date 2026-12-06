@@ -180,3 +180,34 @@ Camada visual experimental em `src/css/16-liquid.css`, carregada após os estilo
 
 ## Premium layout
 Nova hierarquia visual, patrimônio em destaque e paleta verde. Na primeira abertura, preferências antigas de cor são copiadas para cofrinho_tema_anterior_premium e redefinidas; dados financeiros não são alterados.
+
+
+### Migração e assistente local
+
+- Em **Ajustes → Dados e ações**, baixe o backup JSON no computador de origem. No destino, abra **Restaurar backup** e confira a prévia. A confirmação substitui os dados financeiros locais. O backup não inclui chaves de API.
+- Em **IA → Anexar arquivo**, leia PDF, PNG, JPEG ou WebP no navegador. A primeira leitura depende do download das bibliotecas e dos dados de idioma. PDF de texto usa a camada de texto. Imagens e páginas sem texto usam OCR. O texto fica em uma prévia separada e não é enviado ao provedor. Tabelas reconhecidas de entradas e despesas podem virar propostas em lote. Uma entrada sem status comprovado requer confirmação posterior. Vendas e meses arquivados são preservados no backup completo.
+- No modo local, experimente `despesa Mercado R$ 87,50`, `entrada Freelance R$ 250,00 pendente` ou `entrada Bônus R$ 100,00 recebido`. A entrada fica pendente quando o status é omitido. Confirme a proposta no chat.
+- Em **Ajustes**, GPT e Claude usam chaves de API da própria conta. Selecione o modelo, teste a conexão e conecte o provedor. As chaves novas ficam na sessão da aba. Provedores conectados recebem o contexto financeiro ao conversar.
+
+#### Preparar lançamentos com Codex
+
+Peça ao Codex para gerar o JSON abaixo a partir dos registros que você autorizou. Anexe o arquivo ao chat e revise os cartões antes de confirmar. Use até 30 itens por arquivo, valores numéricos em reais e `recebido: true` somente quando houver confirmação. Use datas YYYY-MM-DD nos campos opcionais `data` (entrada), `dataRecebimento` (entrada recebida), `vencimento` e `dataPagamento` (despesa paga).
+
+```json
+{
+  "formato": "cofrinho-lancamentos",
+  "versao": 1,
+  "lancamentos": [
+    { "tipo": "adicionar_despesa", "nome": "Mercado", "valor": 87.5, "pagamento": "PIX" },
+    { "tipo": "adicionar_entrada", "nome": "Freelance", "valor": 250, "recebido": false }
+  ]
+}
+```
+
+### Extratos, revisão e recuperação
+
+- Anexe **CSV** com Data, Descrição e Valor (débitos negativos), ou **OFX em BRL**, em **IA → Anexar arquivo**. Use até 100 itens do mês de referência.
+- Nos cartões, **Editar lançamento** atualiza a prévia. Possíveis duplicidades exigem revisão individual. A confirmação em lote pula os itens sinalizados.
+- Relatórios antigos com tabelas reconhecidas permitem revisar entradas, despesas e totais mensais. Os resumos importados ficam identificados no histórico. Meses já arquivados são preservados.
+- **Desfazer restauração**, em Ajustes, recupera a cópia local anterior ao último backup restaurado. A página também mostra a data do último download e lembra de atualizar o backup após 30 dias.
+- Execute `node tests/fluxos.mjs` para verificar os fluxos críticos. O teste não usa npm, rede ou dados do navegador.

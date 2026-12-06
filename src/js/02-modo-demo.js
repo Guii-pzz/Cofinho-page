@@ -70,7 +70,7 @@ function sairDoModoDemo() {
 
 function abrirModalLimpar() {
   abrirModalConfirmar(
-    'Isso apagará salário, outras entradas, despesas, metas, histórico e configurações de investimento. Deseja continuar?',
+    'Isso apagará os dados financeiros, o histórico e a cópia local de desfazer restauração. Deseja continuar?',
     limparTodosDados,
     'Reiniciar tudo'
   );
@@ -82,6 +82,10 @@ function limparTodosDados() {
     valorInvestidoAtual: 0, taxaRentabilidade: 0.8, periodoProjecao: 12, metas: [], atividades: []
   };
   localStorage.removeItem('meuDinheiro_estado');
+  localStorage.removeItem('cofrinho_antes_restauracao');
+  localStorage.removeItem('cofrinho_ultimo_backup');
+  atualizarBackupCofrinho();
+  novaConversaIA();
   localStorage.removeItem('meuDinheiro_demoAtivo');
   localStorage.removeItem('meuDinheiro_backupReal');
   document.getElementById('inputSalario').value = '';

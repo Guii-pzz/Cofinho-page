@@ -11,6 +11,7 @@ function normalizarItemHistorico(item) {
   return {
     id: item.id || gerarId(),
     mes: item.mes,
+    ...(item.origemResumo === 'relatorio' ? { origemResumo: 'relatorio' } : {}),
     salario: Number(item.salario) || 0,
     totalEntradas: Number(item.totalEntradas) || 0,
     totalVendas: Number(item.totalVendas) || 0,
@@ -378,7 +379,7 @@ function renderizarHistorico() {
         <div>
           <div class="historico-card-titulo">${escaparHTML(formatarMesReferencia(item.mes))}</div>
           <div class="historico-card-sub">
-            ${item.qtdDespesas} despesa${item.qtdDespesas !== 1 ? 's' : ''} · ${item.qtdEntradas} entrada${item.qtdEntradas !== 1 ? 's' : ''}${vendasTexto}
+            ${item.origemResumo === 'relatorio' ? 'Totais recuperados de relatório' : `${item.qtdDespesas} despesa${item.qtdDespesas !== 1 ? 's' : ''} · ${item.qtdEntradas} entrada${item.qtdEntradas !== 1 ? 's' : ''}${vendasTexto}`}
           </div>
         </div>
         <button class="btn-icon delete" data-action="delete-historico" data-id="${escaparHTML(item.id)}" title="Remover do histórico" aria-label="Remover ${escaparHTML(formatarMesReferencia(item.mes))}">

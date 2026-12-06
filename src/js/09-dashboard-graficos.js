@@ -216,8 +216,8 @@ function renderizarChartPatrimonio(pontos) {
       datasets: [{
         label: 'Patrimônio projetado',
         data: dados,
-        borderColor: estaModoEscuro() ? '#62d9b8' : '#08796a',
-        backgroundColor: 'rgba(20,184,166,0.14)',
+        borderColor: getComputedStyle(document.body).getPropertyValue(estaModoEscuro() ? '--primary-mid' : '--primary').trim(),
+        backgroundColor: 'color-mix(in srgb, ' + getComputedStyle(document.body).getPropertyValue('--primary').trim() + ', transparent 86%)',
         borderWidth: 3,
         tension: 0.42,
         fill: true,
@@ -240,7 +240,7 @@ function renderizarChartComparativo(ultimo) {
       labels: ['Valor investido', 'Rendimentos'],
       datasets: [{
         data: [ultimo.investido, ultimo.rendimentos],
-        backgroundColor: ['#0f766e', '#fbbf24'],
+        backgroundColor: [getComputedStyle(document.body).getPropertyValue(estaModoEscuro() ? '--primary-mid' : '--primary').trim(), '#fbbf24'],
         borderWidth: 0
       }]
     },
@@ -267,7 +267,7 @@ function renderizarChartProjecao(pontos) {
         {
           label: 'Investido (aportes)',
           data: pontos.map(p => p.investido),
-          borderColor: estaModoEscuro() ? '#62d9b8' : '#08796a',
+          borderColor: getComputedStyle(document.body).getPropertyValue(estaModoEscuro() ? '--primary-mid' : '--primary').trim(),
           backgroundColor: 'rgba(15,118,110,0.08)',
           borderWidth: 2,
           tension: 0.3,

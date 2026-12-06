@@ -43,3 +43,17 @@ function irParaConfigViaFlutuante() {
   mudarAba('config');
 }
 
+
+const viewportChatIA = window.visualViewport;
+if (viewportChatIA) {
+  const ajustarViewportChatIA = () => {
+    const painel = document.getElementById('iaFloatPanel');
+    const inset = Math.max(0, window.innerHeight - viewportChatIA.height - viewportChatIA.offsetTop);
+    painel.style.setProperty('--ia-keyboard-inset', inset + 'px');
+    painel.style.setProperty('--ia-viewport-height', viewportChatIA.height + 'px');
+    const campo = document.getElementById('iaInput');
+    if (inset > 0 && document.activeElement === campo) campo.scrollIntoView({ block: 'nearest' });
+  };
+  viewportChatIA.addEventListener('resize', ajustarViewportChatIA);
+  viewportChatIA.addEventListener('scroll', ajustarViewportChatIA);
+}

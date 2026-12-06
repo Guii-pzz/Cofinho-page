@@ -362,6 +362,7 @@ function renderizarEntradas() {
   estado.entradas.forEach(entrada => {
     const item = document.createElement('div');
     item.className = 'entrada-item';
+    item.dataset.recebido = String(entrada.recebido === true);
     item.innerHTML = `
       <div class="info">
         <div class="nome">${escaparHTML(entrada.nome)}</div>
@@ -534,11 +535,36 @@ function renderizarVendas() {
     venda.recebimentos = Array.isArray(venda.recebimentos) ? venda.recebimentos : [];
     const recebido = venda.recebimentos.reduce((s, r) => s + (Number(r.valor)||0), 0);
     const total = venda.tipo === 'vista' ? venda.valorParcela : venda.valorParcela * venda.totalParcelas;
-    const pendente = Math.max(total - recebido, 0);
+    const pendente = obterSaldoVenda(venda);
     const item = document.createElement('div'); item.className = 'entrada-item';
+    item.dataset.recebido = String(pendente === 0);
     item.innerHTML = `<div class="info"><div class="nome">${escaparHTML(venda.nome)} <span class="venda-tipo">${venda.tipo === 'vista' ? 'À vista' : `${venda.totalParcelas}x`}</span></div><div class="meta">Total ${formatarMoeda(total)} · Recebido ${formatarMoeda(recebido)} · Pendente ${formatarMoeda(pendente)}</div></div><div class="valor">${recebido >= total ? 'Concluída' : 'Pendente'}</div><div class="acoes">${pendente > 0 ? `<button class="btn-receber" onclick="confirmarRecebimentoVenda('${escaparHTML(venda.id)}')"><i class="fa-solid fa-check"></i> ${venda.tipo === 'vista' ? 'Confirmar recebimento' : 'Recebi parcela'}</button>` : '<span class="status-recebido"><i class="fa-solid fa-check"></i> Recebido</span>'}<button class="btn-icon delete" onclick="confirmarExclusaoVenda('${escaparHTML(venda.id)}')" title="Excluir"><i class="fa-solid fa-trash"></i></button></div>`;
     lista.appendChild(item);
   });
+}
+
+function obterSaldoVenda(venda) {
+  const total = venda.valorParcela * (venda.tipo === 'vista' ? 1 : venda.totalParcelas);
+  const recebido = (venda.recebimentos || []).reduce((soma, r) => soma + (Number(r.valor) || 0), 0);
+  return Math.max(0, total - recebido);
+}
+
+function obterTotalAReceber() {
+  const avulsas = estado.entradas.reduce((soma, entrada) => soma + (entrada.recebido ? 0 : entrada.valor), 0);
+  return (estado.vendas || []).reduce((soma, venda) => soma + obterSaldoVenda(venda), avulsas);
+}
+
+function filtrarRecebimentosPendentes(ativo, total = obterTotalAReceber()) {
+  document.getElementById('fin-entradas').classList.toggle('somente-pendentes', ativo);
+  document.getElementById('semRecebimentosPendentes').hidden = !ativo || total > 0;
+}
+
+function abrirRecebimentosPendentes() {
+  selecionarFinancas('entradas');
+  const filtro = document.getElementById('filtrarRecebimentos');
+  filtro.checked = true;
+  filtrarRecebimentosPendentes(true);
+  filtro.focus();
 }
 
 function confirmarRecebimentoEntrada(id) {

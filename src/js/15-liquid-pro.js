@@ -3,15 +3,22 @@ function respostaInteligenciaLocal(texto) {
   const q=texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const renda=obterRendaTotal(), despesas=estado.despesas.reduce((s,d)=>s+Number(d.valor||0),0), saldo=renda-despesas;
   const moeda=formatarMoeda;
-  if (/penden|receb|venda/.test(q)) {
-    const extras=estado.entradas.filter(e=>!e.recebido).reduce((s,e)=>s+Number(e.valor||0),0);
-    const vendas=estado.vendas.reduce((s,v)=>s+Math.max(0,Number(v.valorParcela||0)*(v.tipo==='vista'?1:Number(v.totalParcelas||0))-(v.recebimentos||[]).reduce((a,r)=>a+Number(r.valor||0),0)),0);
-    return `Entradas pendentes: ${moeda(extras)}. Vendas a receber (todas as parcelas): ${moeda(vendas)}. Esses valores não integram a renda recebida do mês.`;
+  const mes = q.match(/\b\d{4}-(?:0[1-9]|1[0-2])\b/)?.[0];
+  if (mes && /histor|resum|mes/.test(q)) {
+    const item = estado.historico.find(registro => registro.mes === mes);
+    return item ? `${formatarMesReferencia(mes)}: renda ${moeda(item.rendaTotal)}, despesas ${moeda(item.totalDespesas)}, saldo ${moeda(item.saldoRestante)}.`
+      : 'Esse mês ainda não foi arquivado no histórico.';
   }
-  if (/meta/.test(q)) return estado.metas.length?estado.metas.map(m=>`${m.nome}: faltam ${moeda(Math.max(0,m.valorObjetivo-m.valorAtual))}.`).join('\n'):'Você ainda não cadastrou metas.';
+  if (/penden|receb|venda/.test(q)) {
+    return `A receber em entradas avulsas e vendas: ${moeda(obterTotalAReceber())}. O total inclui parcelas futuras e fica fora da renda recebida do mês.`;
+  }
+  if (/meta/.test(q)) return estado.metas.length?estado.metas.map(m => {
+    const previsao = calcularPrevisaoConclusao(m);
+    return `${m.nome}: ${moeda(m.valorAtual)} de ${moeda(m.valorObjetivo)} · ${previsao.texto}`;
+  }).join('\n'):'Você ainda não cadastrou metas.';
   if (/cort|despesa|gasto/.test(q)) return estado.despesas.length?'Maiores despesas cadastradas:\n'+[...estado.despesas].sort((a,b)=>b.valor-a.valor).slice(0,5).map(d=>`${d.nome||d.descricao||'Despesa'}: ${moeda(d.valor)}`).join('\n')+'\nRevise quais são flexíveis antes de cortar.':'Nenhuma despesa cadastrada.';
   if (/saude|saldo|renda|invest|aporte|dispon|resumo/.test(q)) return `Renda registrada: ${moeda(renda)}. Despesas: ${moeda(despesas)}. Saldo orçamentário: ${moeda(saldo)}. ${renda>0?'Comprometimento: '+(100*despesas/renda).toFixed(1)+'%. ':''}Aporte mensal configurado: ${moeda(calcularAporteMensalAtual())}. O saldo não representa necessariamente o saldo bancário.`;
-  return 'Modo local: posso consultar saúde financeira, saldo, despesas, metas e recebimentos pendentes. Para perguntas livres, simulações personalizadas ou alterações por conversa, conecte Gemini ou Groq nos Ajustes.';
+  return 'Posso consultar saldo, despesas, metas e recebimentos pendentes. Para registrar, escreva "despesa Mercado R$ 87,50" ou "entrada Freelance R$ 250,00 pendente". Você revisa antes de salvar.';
 }
 function instalarCapsula(nav){
  const buttons=[...nav.querySelectorAll('button')]; if(!buttons.length)return;

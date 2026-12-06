@@ -88,7 +88,7 @@ function atualizarDisplayMesReferencia() {
 function escaparHTML(texto) {
   const div = document.createElement('div');
   div.textContent = texto ?? '';
-  return div.innerHTML;
+  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 /* =========================================================
@@ -363,3 +363,166 @@ function carregarDadosDemo() {
   mostrarToast('Cenário de demonstração carregado! Explore as abas para ver tudo em ação.', 'success');
 }
 
+
+/* Backup portátil para migração entre navegadores e computadores. */
+const listasBackupCofrinho = ['despesas', 'entradas', 'vendas', 'metas', 'historico', 'atividades'];
+
+function atualizarBackupCofrinho() {
+  const aviso = document.getElementById('situacaoBackupCofrinho');
+  const desfazer = document.getElementById('desfazerBackupCofrinho');
+  const ultimo = localStorage.getItem('cofrinho_ultimo_backup');
+  const dias = ultimo ? Math.floor((Date.now() - Date.parse(ultimo)) / 86400000) : 0;
+  if (aviso) aviso.textContent = ultimo
+    ? 'Último backup baixado: ' + new Date(ultimo).toLocaleDateString('pt-BR') + (dias >= 30 ? ' · Já se passaram 30 dias. Baixe uma cópia atualizada.' : '')
+    : 'Você ainda não baixou um backup neste navegador.';
+  if (desfazer) desfazer.hidden = !localStorage.getItem('cofrinho_antes_restauracao');
+}
+
+function desfazerRestauracaoCofrinho() {
+  const anterior = localStorage.getItem('cofrinho_antes_restauracao');
+  if (!anterior || localStorage.getItem('meuDinheiro_demoAtivo') === '1') {
+    mostrarToast('A cópia anterior está indisponível no modo atual.');
+    return;
+  }
+  abrirModalConfirmar('Voltar aos dados que estavam neste navegador antes da última restauração? Alterações feitas desde então serão substituídas.', () => {
+    if (localStorage.getItem('cofrinho_antes_restauracao') !== anterior ||
+        localStorage.getItem('meuDinheiro_demoAtivo') === '1') return;
+    try {
+      localStorage.setItem('meuDinheiro_estado', anterior);
+      carregarDados();
+      localStorage.removeItem('cofrinho_antes_restauracao');
+      novaConversaIA();
+      atualizarBackupCofrinho();
+      mostrarToast('Dados anteriores restaurados.', 'success');
+    } catch {
+      mostrarToast('Não foi possível recuperar a cópia anterior.');
+    }
+  }, 'Desfazer restauração');
+}
+
+function baixarBackupCofrinho() {
+  try {
+    const demo = localStorage.getItem('meuDinheiro_demoAtivo') === '1';
+    const dados = demo ? JSON.parse(localStorage.getItem('meuDinheiro_backupReal') || 'null') : estado;
+    if (!dados) throw Error('O backup dos dados reais não está disponível no modo demo.');
+    const arquivo = new Blob([JSON.stringify({ formato: 'cofrinho-backup', versao: 1, dados })], { type: 'application/json' });
+    const url = URL.createObjectURL(arquivo);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'cofrinho-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    localStorage.setItem('cofrinho_ultimo_backup', new Date().toISOString());
+    atualizarBackupCofrinho();
+    mostrarToast('Backup completo baixado. Guarde o arquivo em segurança.', 'success');
+  } catch (erro) {
+    mostrarToast(erro.message);
+  }
+}
+
+function validarBackupCofrinho(arquivo) {
+  const objeto = valor => Boolean(valor) && typeof valor === 'object' && !Array.isArray(valor);
+  if (!objeto(arquivo)) throw Error('O arquivo não contém um backup do Cofrinho.');
+  const legado = !Object.hasOwn(arquivo, 'formato');
+  if (!legado && (arquivo.formato !== 'cofrinho-backup' || arquivo.versao !== 1)) {
+    throw Error('Formato ou versão de backup incompatível.');
+  }
+  const dados = legado ? arquivo : arquivo.dados;
+  if (!objeto(dados) || !Array.isArray(dados.despesas) || !Array.isArray(dados.entradas) || !Object.hasOwn(dados, 'salario')) {
+    throw Error('O backup está incompleto ou não é um estado salvo pelo Cofrinho.');
+  }
+
+  const listas = [...listasBackupCofrinho, 'recebimentos', 'aportes'];
+  const texto = ['id', 'nome', 'data', 'dataRecebimento', 'dataInicio', 'dataPagamento', 'dataPrevista', 'vencimento', 'mes', 'status', 'tipo', 'pagamento', 'descricao', 'icone', 'recorrencia', 'criadaEm', 'arquivadoEm'];
+  const numeros = ['valor', 'valorParcela', 'valorAtual', 'valorObjetivo', 'totalParcelas', 'parcelaAtual', 'totalMeses', 'mesAtual'];
+  function validarLista(registros, nome) {
+    if (!Array.isArray(registros)) throw Error('Lista inválida no backup: ' + nome + '.');
+    const ids = new Set();
+    for (const registro of registros) {
+      if (!objeto(registro)) throw Error('Registro inválido em ' + nome + '.');
+      for (const chave of texto) {
+        const campo = registro[chave];
+        if (campo != null && typeof campo !== 'string') throw Error('Campo inválido em ' + nome + ': ' + chave + '.');
+      }
+      if (!registro.id || !/^[\w-]+$/.test(registro.id) || ids.has(registro.id)) registro.id = gerarId();
+      ids.add(registro.id);
+      for (const chave of numeros) {
+        const campo = registro[chave];
+        if (campo != null && (!['number', 'string'].includes(typeof campo) || !Number.isFinite(Number(campo)))) {
+          throw Error('Valor inválido em ' + nome + ': ' + chave + '.');
+        }
+      }
+      for (const campo of ['data', 'vencimento', 'dataPagamento', 'dataRecebimento', 'dataInicio', 'dataPrevista']) {
+        if (registro[campo] && !/^\d{4}-\d{2}-\d{2}(?:T[\d:.+-]+Z?)?$/.test(registro[campo])) {
+          throw Error('Data inválida em ' + nome + '.');
+        }
+      }
+      if (nome === 'historico' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(registro.mes || '')) throw Error('Mês inválido no histórico.');
+      if (registro.recebido != null && typeof registro.recebido !== 'boolean') throw Error('Status de recebimento inválido.');
+      for (const sublista of listas.slice(-2)) {
+        if (registro[sublista] != null) {
+          if (!listasBackupCofrinho.includes(nome)) throw Error('Lista aninhada inválida.');
+          validarLista(registro[sublista], sublista);
+        }
+      }
+    }
+  }
+
+  const copia = {};
+  for (const nome of listasBackupCofrinho) {
+    const registros = legado ? dados[nome] ?? [] : dados[nome];
+    validarLista(registros, nome);
+    copia[nome] = registros;
+  }
+  for (const campo of ['salario', 'percentualInvestimento', 'valorInvestidoAtual', 'taxaRentabilidade', 'periodoProjecao']) {
+    const valor = dados[campo];
+    if (valor == null && legado) continue;
+    if (!['number', 'string'].includes(typeof valor) || !Number.isFinite(Number(valor))) throw Error('Valor inválido no backup: ' + campo + '.');
+    copia[campo] = Number(valor);
+  }
+  if (dados.mesReferencia && (typeof dados.mesReferencia !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(dados.mesReferencia))) {
+    throw Error('Mês de referência inválido.');
+  }
+  copia.mesReferencia = dados.mesReferencia || '';
+  return copia;
+}
+
+async function restaurarBackupCofrinho(input) {
+  const arquivo = input.files?.[0];
+  input.value = '';
+  if (!arquivo) return;
+  if (localStorage.getItem('meuDinheiro_demoAtivo') === '1') {
+    mostrarToast('Saia do modo demo antes de restaurar um backup.');
+    return;
+  }
+  try {
+    if (arquivo.size > 4 * 1024 * 1024) throw Error('O backup excede o limite de 4 MB.');
+    const dados = validarBackupCofrinho(JSON.parse(await arquivo.text()));
+    const meses = dados.historico.map(item => item.mes).sort();
+    const periodo = meses.length ? ` Histórico de ${formatarMesReferencia(meses[0])} a ${formatarMesReferencia(meses.at(-1))}.` : '';
+    const resumo = `${dados.despesas.length} despesas, ${dados.entradas.length} entradas, ${dados.vendas.length} vendas e ${meses.length} meses arquivados.`;
+    abrirModalConfirmar(`Restaurar ${resumo}${periodo} O backup substitui os dados atuais deste navegador.`, () => {
+      const anterior = localStorage.getItem('meuDinheiro_estado');
+      const checkpoint = localStorage.getItem('cofrinho_antes_restauracao');
+      let guardouCopia = false;
+      try {
+        if (localStorage.getItem('meuDinheiro_demoAtivo') === '1') throw Error('Saia do modo demo antes de restaurar.');
+        localStorage.setItem('cofrinho_antes_restauracao', anterior || JSON.stringify(estado));
+        guardouCopia = true;
+        localStorage.setItem('meuDinheiro_estado', JSON.stringify(dados));
+        carregarDados();
+        novaConversaIA();
+        atualizarBackupCofrinho();
+        mostrarToast('Backup restaurado. Você pode desfazer em Ajustes.', 'success');
+      } catch (erro) {
+        if (anterior !== null) localStorage.setItem('meuDinheiro_estado', anterior);
+        else localStorage.removeItem('meuDinheiro_estado');
+        if (guardouCopia && checkpoint) localStorage.setItem('cofrinho_antes_restauracao', checkpoint);
+        else if (guardouCopia) localStorage.removeItem('cofrinho_antes_restauracao');
+        mostrarToast(erro.message || 'Não foi possível restaurar o backup.');
+      }
+    }, 'Substituir e restaurar');
+  } catch (erro) {
+    mostrarToast(erro instanceof SyntaxError ? 'JSON inválido. Selecione um backup do Cofrinho.' : erro.message);
+  }
+}
